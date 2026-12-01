@@ -91,12 +91,9 @@ def strip_image_meta(image_object, file_format):
         return im_io
 
     image_object = ImageOps.exif_transpose(image_object)
-    data = list(image_object.getdata())
-    image_without_exif = Image.new(image_object.mode, image_object.size)
-    image_without_exif.putdata(data)
 
     im_io = BytesIO()
-    image_without_exif.save(im_io, file_format)
+    image_object.save(im_io, file_format)
     return im_io
 
 
