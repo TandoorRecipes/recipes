@@ -2806,10 +2806,12 @@ class AiImportView(APIView):
             litellm.callbacks = [AiCallbackHandler(request.space, request.user, ai_provider, AiLog.F_FILE_IMPORT)]
 
             messages = []
-            uploaded_file = serializer.validated_data['file']
+            uploaded_file = serializer.validated_data.get('file')
+            recipe_id = serializer.validated_data.get('recipe_id')
+            text = serializer.validated_data.get('text')
 
-            if serializer.validated_data['recipe_id']:
-                if recipe := Recipe.objects.filter(id=serializer.validated_data['recipe_id']).first():
+            if recipe_id:
+                if recipe := Recipe.objects.filter(id=recipe_id).first():
                     # check permissions
                     if not CustomRecipePermission().has_object_permission(request, self, recipe):
                         raise PermissionDenied()
@@ -2874,7 +2876,7 @@ class AiImportView(APIView):
                         ]
                     },
                 ]
-            elif serializer.validated_data['text']:
+            elif text:
                 messages = [
                     {
                         "role": "user",
@@ -2886,7 +2888,7 @@ class AiImportView(APIView):
                             },
                             {
                                 "type": "text",
-                                "text": serializer.validated_data['text']
+                                "text": text
                             },
 
                         ]
