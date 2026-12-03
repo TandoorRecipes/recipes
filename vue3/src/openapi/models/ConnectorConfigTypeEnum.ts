@@ -15,10 +15,12 @@
 
 /**
  * * `HomeAssistant` - HomeAssistant
+ * * `Webhook` - Webhook
  * @export
  */
 export const ConnectorConfigTypeEnum = {
-    HomeAssistant: 'HomeAssistant'
+    HomeAssistant: 'HomeAssistant',
+    Webhook: 'Webhook'
 } as const;
 export type ConnectorConfigTypeEnum = typeof ConnectorConfigTypeEnum[keyof typeof ConnectorConfigTypeEnum];
 

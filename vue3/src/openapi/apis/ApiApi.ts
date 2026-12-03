@@ -204,6 +204,8 @@ import type {
   SupermarketCategoryRelation,
   Sync,
   SyncLog,
+  TimerEvent,
+  TimerEventResponse,
   Unit,
   UnitConversion,
   User,
@@ -212,6 +214,7 @@ import type {
   UserSpace,
   UserSpaceBatchUpdate,
   ViewLog,
+  WebhookTestResponse,
 } from '../models/index';
 import {
     AccessTokenFromJSON,
@@ -592,6 +595,10 @@ import {
     SyncToJSON,
     SyncLogFromJSON,
     SyncLogToJSON,
+    TimerEventFromJSON,
+    TimerEventToJSON,
+    TimerEventResponseFromJSON,
+    TimerEventResponseToJSON,
     UnitFromJSON,
     UnitToJSON,
     UnitConversionFromJSON,
@@ -608,6 +615,8 @@ import {
     UserSpaceBatchUpdateToJSON,
     ViewLogFromJSON,
     ViewLogToJSON,
+    WebhookTestResponseFromJSON,
+    WebhookTestResponseToJSON,
 } from '../models/index';
 
 export interface ApiAccessTokenCreateRequest {
@@ -800,6 +809,10 @@ export interface ApiConnectorConfigProtectingListRequest {
 }
 
 export interface ApiConnectorConfigRetrieveRequest {
+    id: number;
+}
+
+export interface ApiConnectorConfigTestCreateRequest {
     id: number;
 }
 
@@ -2741,6 +2754,10 @@ export interface ApiSyncRetrieveRequest {
 export interface ApiSyncUpdateRequest {
     id: number;
     sync: Omit<Sync, 'createdAt'|'updatedAt'>;
+}
+
+export interface ApiTimerEventCreateRequest {
+    timerEvent: TimerEvent;
 }
 
 export interface ApiUnitCascadingListRequest {
@@ -4809,6 +4826,47 @@ export class ApiApi extends runtime.BaseAPI {
      */
     async apiConnectorConfigRetrieve(requestParameters: ApiConnectorConfigRetrieveRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ConnectorConfig> {
         const response = await this.apiConnectorConfigRetrieveRaw(requestParameters, initOverrides);
+        return await response.value();
+    }
+
+    /**
+     * send a test event (webhook.test) to a webhook connector and return the result of the delivery
+     */
+    async apiConnectorConfigTestCreateRaw(requestParameters: ApiConnectorConfigTestCreateRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<WebhookTestResponse>> {
+        if (requestParameters['id'] == null) {
+            throw new runtime.RequiredError(
+                'id',
+                'Required parameter "id" was null or undefined when calling apiConnectorConfigTestCreate().'
+            );
+        }
+
+        const queryParameters: any = {};
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        if (this.configuration && this.configuration.apiKey) {
+            headerParameters["Authorization"] = await this.configuration.apiKey("Authorization"); // ApiKeyAuth authentication
+        }
+
+
+        let urlPath = `/api/connector-config/{id}/test/`;
+        urlPath = urlPath.replace(`{${"id"}}`, encodeURIComponent(String(requestParameters['id'])));
+
+        const response = await this.request({
+            path: urlPath,
+            method: 'POST',
+            headers: headerParameters,
+            query: queryParameters,
+        }, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) => WebhookTestResponseFromJSON(jsonValue));
+    }
+
+    /**
+     * send a test event (webhook.test) to a webhook connector and return the result of the delivery
+     */
+    async apiConnectorConfigTestCreate(requestParameters: ApiConnectorConfigTestCreateRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<WebhookTestResponse> {
+        const response = await this.apiConnectorConfigTestCreateRaw(requestParameters, initOverrides);
         return await response.value();
     }
 
@@ -22232,6 +22290,49 @@ export class ApiApi extends runtime.BaseAPI {
      */
     async apiSyncUpdate(requestParameters: ApiSyncUpdateRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<Sync> {
         const response = await this.apiSyncUpdateRaw(requestParameters, initOverrides);
+        return await response.value();
+    }
+
+    /**
+     * report a recipe step timer action (started, paused, ...) so it is sent to the webhooks of the space that are subscribed to it
+     */
+    async apiTimerEventCreateRaw(requestParameters: ApiTimerEventCreateRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<TimerEventResponse>> {
+        if (requestParameters['timerEvent'] == null) {
+            throw new runtime.RequiredError(
+                'timerEvent',
+                'Required parameter "timerEvent" was null or undefined when calling apiTimerEventCreate().'
+            );
+        }
+
+        const queryParameters: any = {};
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        headerParameters['Content-Type'] = 'application/json';
+
+        if (this.configuration && this.configuration.apiKey) {
+            headerParameters["Authorization"] = await this.configuration.apiKey("Authorization"); // ApiKeyAuth authentication
+        }
+
+
+        let urlPath = `/api/timer-event/`;
+
+        const response = await this.request({
+            path: urlPath,
+            method: 'POST',
+            headers: headerParameters,
+            query: queryParameters,
+            body: TimerEventToJSON(requestParameters['timerEvent']),
+        }, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) => TimerEventResponseFromJSON(jsonValue));
+    }
+
+    /**
+     * report a recipe step timer action (started, paused, ...) so it is sent to the webhooks of the space that are subscribed to it
+     */
+    async apiTimerEventCreate(requestParameters: ApiTimerEventCreateRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<TimerEventResponse> {
+        const response = await this.apiTimerEventCreateRaw(requestParameters, initOverrides);
         return await response.value();
     }
 

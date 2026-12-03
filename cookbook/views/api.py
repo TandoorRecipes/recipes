@@ -1,3 +1,4 @@
+import asyncio
 import base64
 import datetime
 import io
@@ -67,6 +68,7 @@ from rest_framework.viewsets import ViewSetMixin
 from treebeard.exceptions import InvalidMoveToDescendant, InvalidPosition, PathOverflow
 
 from cookbook.connectors.connector_manager import ConnectorManager, ActionType
+from cookbook.connectors.webhook import Webhook
 from cookbook.forms import ImportForm, ImportExportBase
 from cookbook.helper import recipe_url_import as helper
 from cookbook.helper.HelperFunctions import str2bool, safe_request
@@ -86,6 +88,7 @@ from cookbook.helper.permission_helper import (CustomIsAdmin, CustomIsOwner, Cus
 from cookbook.helper.recipe_search import RecipeSearch
 from cookbook.helper.recipe_url_import import clean_dict, get_from_youtube_scraper, get_images_from_soup
 from cookbook.helper.shopping_helper import RecipeShoppingEditor
+from cookbook.helper.webhook_helper import build_test_event, build_timer_event, get_visible_recipe_for_step, has_webhook_for_event
 from cookbook.models import (Automation, BookmarkletImport, ConnectorConfig, CookLog, CustomFilter, ExportLog, Food,
                              FoodInheritField, FoodProperty, ImportLog, Ingredient,
                              InviteLink, Keyword, MealPlan, MealType, Property, PropertyType, Recipe, RecipeBook,
@@ -119,7 +122,8 @@ from cookbook.serializer import (AccessTokenSerializer, AutomationSerializer, Au
                                  UserSerializer, UserSpaceSerializer, ViewLogSerializer,
                                  LocalizationSerializer, ServerSettingsSerializer, RecipeFromSourceResponseSerializer, ShoppingListEntryBulkCreateSerializer, FdcQuerySerializer,
                                  AiImportSerializer, ImportOpenDataSerializer, ImportOpenDataMetaDataSerializer, ImportOpenDataResponseSerializer, ExportRequestSerializer,
-                                 RecipeImportSerializer, ConnectorConfigSerializer, SearchPreferenceSerializer, SearchFieldsSerializer, RecipeBatchUpdateSerializer,
+                                 RecipeImportSerializer, ConnectorConfigSerializer, TimerEventSerializer, TimerEventResponseSerializer, WebhookTestResponseSerializer,
+                                 SearchPreferenceSerializer, SearchFieldsSerializer, RecipeBatchUpdateSerializer,
                                  AiProviderSerializer, AiLogSerializer, FoodBatchUpdateSerializer, GenericModelReferenceSerializer, ShoppingListSerializer,
                                  IngredientParserRequestSerializer, IngredientParserResponseSerializer, HouseholdSerializer, UserSpaceBatchUpdateSerializer
                                  )
@@ -1001,6 +1005,48 @@ class ConnectorConfigViewSet(LoggingMixin, viewsets.ModelViewSet, DeleteRelation
 
     def get_queryset(self):
         return self.queryset.filter(space=self.request.space)
+
+    @extend_schema(request=None, responses=WebhookTestResponseSerializer(many=False))
+    @decorators.action(detail=True, methods=['POST'], pagination_class=None)
+    def test(self, request, pk):
+        """
+        send a test event (webhook.test) to a webhook connector and return the result of the delivery
+        """
+        config = self.get_object()
+        if config.type != ConnectorConfig.WEBHOOK:
+            return Response({'error': True, 'msg': _('Only webhook connectors can send test events.')}, status=status.HTTP_400_BAD_REQUEST)
+        try:
+            webhook = Webhook(config)
+        except ValueError as e:
+            return Response({'error': True, 'msg': str(e)}, status=status.HTTP_400_BAD_REQUEST)
+        response_status, error = asyncio.run(webhook.deliver(build_test_event(request), retry=False))
+        return Response(WebhookTestResponseSerializer({'ok': error is None, 'status': response_status, 'error': error}).data)
+
+
+class TimerEventView(APIView):
+    permission_classes = [CustomIsGuest & CustomTokenHasReadWriteScope]
+
+    @extend_schema(request=TimerEventSerializer(many=False), responses=TimerEventResponseSerializer(many=False))
+    def post(self, request, *args, **kwargs):
+        """
+        report a recipe step timer action (started, paused, ...) so it is sent to the webhooks of the space that are subscribed to it
+        """
+        serializer = TimerEventSerializer(data=request.data)
+        if not serializer.is_valid():
+            return Response({'error': True, 'msg': serializer.errors}, status=status.HTTP_400_BAD_REQUEST)
+        data = serializer.validated_data
+
+        step = Step.objects.filter(space=request.space, pk=data['step_id']).first()
+        recipe = get_visible_recipe_for_step(request.user, request.space, step, data.get('recipe_id')) if step else None
+        if step is None or recipe is None:
+            return Response({'error': True, 'msg': _('Step not found.')}, status=status.HTTP_404_NOT_FOUND)
+
+        if not has_webhook_for_event(request.space, data['event']):
+            return Response(TimerEventResponseSerializer({'id': None, 'queued': False}).data, status=status.HTTP_202_ACCEPTED)
+
+        event = build_timer_event(request, data['event'], data['timer'], step, recipe, data.get('step_number'))
+        queued = ConnectorManager.add_event(event)
+        return Response(TimerEventResponseSerializer({'id': event.payload['id'] if queued else None, 'queued': queued}).data, status=status.HTTP_202_ACCEPTED)
 
 
 class SupermarketViewSet(LoggingMixin, StandardFilterModelViewSet, DeleteRelationMixing):
