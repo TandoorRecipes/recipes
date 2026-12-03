@@ -465,6 +465,10 @@ SPECTACULAR_SETTINGS = {
     'SERVE_INCLUDE_SCHEMA': False,
     'COMPONENT_SPLIT_REQUEST': False,
     'ENUM_ADD_EXPLICIT_BLANK_NULL_CHOICE': False,
+    'ENUM_NAME_OVERRIDES': {
+        'TimerEventTypeEnum': 'cookbook.helper.webhook_helper.TIMER_EVENTS',
+        'TimerStateEnum': 'cookbook.helper.webhook_helper.TIMER_STATES',
+    },
     "AUTHENTICATION_WHITELIST": [],
     "APPEND_COMPONENTS": {
         "securitySchemes": {

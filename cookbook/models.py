@@ -452,7 +452,12 @@ class AiLog(models.Model, PermissionModelMixin):
 
 class ConnectorConfig(models.Model, PermissionModelMixin):
     HOMEASSISTANT = 'HomeAssistant'
-    CONNECTER_TYPE = ((HOMEASSISTANT, 'HomeAssistant'),)
+    WEBHOOK = 'Webhook'
+    CONNECTER_TYPE = ((HOMEASSISTANT, 'HomeAssistant'), (WEBHOOK, 'Webhook'),)
+
+    PAYLOAD_FULL = 'full'
+    PAYLOAD_MINIMAL = 'minimal'
+    PAYLOAD_MODES = ((PAYLOAD_FULL, 'Full'), (PAYLOAD_MINIMAL, 'Minimal'),)
 
     name = models.CharField(max_length=128, validators=[MinLengthValidator(1)])
     type = models.CharField(
@@ -468,6 +473,12 @@ class ConnectorConfig(models.Model, PermissionModelMixin):
     url = models.URLField(blank=True, null=True)
     token = models.CharField(max_length=512, blank=True, null=True)
     todo_entity = models.CharField(max_length=128, blank=True, null=True)
+
+    # webhook connector: list of event names (e.g. "timer.started") or groups ("timer.*", "*")
+    webhook_events = models.JSONField(default=list, blank=True)
+    webhook_payload = models.CharField(choices=PAYLOAD_MODES, max_length=16, default=PAYLOAD_FULL)
+    webhook_secret = models.CharField(max_length=512, blank=True, null=True, help_text="Used to sign each request (X-Tandoor-Signature)")
+    webhook_headers = models.JSONField(default=dict, blank=True, help_text="Additional HTTP headers sent with each request")
 
     created_by = models.ForeignKey(User, on_delete=models.PROTECT)
 

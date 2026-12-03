@@ -34,6 +34,7 @@ from cookbook.helper.permission_helper import above_space_limit, create_space_fo
 from cookbook.helper.property_helper import FoodPropertyHelper
 from cookbook.helper.shopping_helper import RecipeShoppingEditor
 from cookbook.helper.unit_conversion_helper import UnitConversionHelper
+from cookbook.helper.webhook_helper import TIMER_EVENTS, TIMER_STATES
 from cookbook.models import (Automation, BookmarkletImport, Comment, CookLog, CustomFilter,
                              ExportLog, Food, FoodInheritField, ImportLog, Ingredient, InviteLink,
                              Keyword, MealPlan, MealType, NutritionInformation, Property,
@@ -803,14 +804,53 @@ class ConnectorConfigSerializer(SpacedModelSerializer):
         fields = (
             'id', 'name', 'type', 'url', 'token', 'todo_entity', 'enabled',
             'on_shopping_list_entry_created_enabled', 'on_shopping_list_entry_updated_enabled',
-            'on_shopping_list_entry_deleted_enabled', 'supports_description_field', 'created_by'
+            'on_shopping_list_entry_deleted_enabled', 'supports_description_field',
+            'webhook_events', 'webhook_payload', 'webhook_secret', 'webhook_headers', 'created_by'
         )
 
         read_only_fields = ('created_by',)
 
         extra_kwargs = {
             'token': {'write_only': True},
+            'webhook_secret': {'write_only': True},
+            'webhook_headers': {'write_only': True},
         }
+
+    webhook_events = serializers.ListField(child=serializers.CharField(max_length=64), required=False)
+    webhook_headers = serializers.DictField(child=serializers.CharField(max_length=1024), required=False, write_only=True)
+
+    def validate_url(self, value):
+        if value and not value.lower().startswith(('http://', 'https://')):
+            raise serializers.ValidationError('URL must start with http:// or https://')
+        return value
+
+
+class TimerEventTimerSerializer(serializers.Serializer):
+    id = serializers.CharField(max_length=64)
+    name = serializers.CharField(max_length=128, required=False, allow_blank=True)
+    state = serializers.ChoiceField(choices=TIMER_STATES, required=False)
+    remaining_seconds = serializers.IntegerField(min_value=0)
+    total_seconds = serializers.IntegerField(min_value=0)
+    step_seconds = serializers.IntegerField(min_value=0)
+
+
+class TimerEventSerializer(serializers.Serializer):
+    event = serializers.ChoiceField(choices=TIMER_EVENTS)
+    timer = TimerEventTimerSerializer()
+    step_id = serializers.IntegerField()
+    recipe_id = serializers.IntegerField(required=False, allow_null=True)
+    step_number = serializers.IntegerField(min_value=1, required=False, allow_null=True)
+
+
+class TimerEventResponseSerializer(serializers.Serializer):
+    id = serializers.CharField(allow_null=True)
+    queued = serializers.BooleanField()
+
+
+class WebhookTestResponseSerializer(serializers.Serializer):
+    ok = serializers.BooleanField()
+    status = serializers.IntegerField(allow_null=True)
+    error = serializers.CharField(allow_null=True)
 
 
 class StorageSerializer(WritableNestedModelSerializer, SpacedModelSerializer):

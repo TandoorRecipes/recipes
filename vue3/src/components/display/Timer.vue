@@ -19,11 +19,17 @@ import {useI18n} from "vue-i18n";
 
 const emit = defineEmits(['stop'])
 
-import {computed, onBeforeUnmount, onMounted, ref} from "vue";
+import {computed, onBeforeUnmount, onMounted, ref, watch} from "vue";
 import {DateTime, Duration} from "luxon";
+import {ApiApi, TimerEventTypeEnum, TimerStateEnum} from "@/openapi";
 
 const props = defineProps({
-    seconds: {type: Number, required: true}
+    seconds: {type: Number, required: true},
+    // the following props are only used to report timer actions to webhooks (see reportTimerEvent)
+    stepId: {type: Number, required: false, default: undefined},
+    recipeId: {type: Number, required: false, default: undefined},
+    stepNumber: {type: Number, required: false, default: undefined},
+    name: {type: String, required: false, default: ''},
 })
 
 const {t} = useI18n()
@@ -38,6 +44,7 @@ const timerRunning = ref(true)
 const endTime = ref(Date.now() + props.seconds * 1000)
 const pausedRemainingMs = ref(props.seconds * 1000)
 const now = ref(Date.now())
+const timerId = generateTimerId()
 
 const remainingMs = computed(() => {
     return timerRunning.value ? Math.max(0, endTime.value - now.value) : pausedRemainingMs.value
@@ -83,6 +90,16 @@ function onVisibilityChange() {
 onMounted(() => {
     intervalId = setInterval(updateNow, 250)
     document.addEventListener('visibilitychange', onVisibilityChange)
+    reportTimerEvent(TimerEventTypeEnum.TimerStarted)
+})
+
+/**
+ * report when the timer runs out while the page is active (best effort, the page might be suspended at that time)
+ */
+watch(durationSeconds, (newValue, oldValue) => {
+    if (timerRunning.value && newValue == 0 && oldValue > 0) {
+        reportTimerEvent(TimerEventTypeEnum.TimerFinished)
+    }
 })
 
 onBeforeUnmount(() => {
@@ -101,6 +118,7 @@ function toggleTimer() {
         endTime.value = now.value + pausedRemainingMs.value
     }
     timerRunning.value = !timerRunning.value
+    reportTimerEvent(timerRunning.value ? TimerEventTypeEnum.TimerResumed : TimerEventTypeEnum.TimerPaused)
 }
 
 /**
@@ -116,6 +134,7 @@ function changeTimer(seconds: number) {
         pausedRemainingMs.value = Math.max(0, pausedRemainingMs.value + seconds * 1000)
     }
     initialDurationSeconds.value = Math.max(0, initialDurationSeconds.value + seconds)
+    reportTimerEvent(TimerEventTypeEnum.TimerAdjusted)
 }
 
 /**
@@ -123,10 +142,57 @@ function changeTimer(seconds: number) {
  */
 function stopTimer() {
     updateNow()
+    reportTimerEvent(TimerEventTypeEnum.TimerStopped)
     endTime.value = now.value + props.seconds * 1000
     pausedRemainingMs.value = props.seconds * 1000
     initialDurationSeconds.value = props.seconds
     emit('stop')
+}
+
+/**
+ * id that identifies this timer in webhook events, so receivers can match pause/stop to the right timer
+ * crypto.randomUUID is only available in secure contexts (https), so fall back to a random string
+ */
+function generateTimerId(): string {
+    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+        return crypto.randomUUID()
+    }
+    return `${Date.now().toString(36)}-${Math.random().toString(36).substring(2, 12)}`
+}
+
+/**
+ * report a timer action to the server, which sends it to the webhooks of the space that are subscribed to it
+ * errors are only logged because the timer has to work without webhooks
+ */
+function reportTimerEvent(event: TimerEventTypeEnum) {
+    if (props.stepId == undefined) {
+        return
+    }
+    let state: TimerStateEnum = timerRunning.value ? TimerStateEnum.Running : TimerStateEnum.Paused
+    if (event == TimerEventTypeEnum.TimerStopped) {
+        state = TimerStateEnum.Stopped
+    } else if (event == TimerEventTypeEnum.TimerFinished) {
+        state = TimerStateEnum.Finished
+    }
+
+    new ApiApi().apiTimerEventCreate({
+        timerEvent: {
+            event: event,
+            timer: {
+                id: timerId,
+                name: props.name,
+                state: state,
+                remainingSeconds: durationSeconds.value,
+                totalSeconds: initialDurationSeconds.value,
+                stepSeconds: props.seconds,
+            },
+            stepId: props.stepId,
+            recipeId: props.recipeId,
+            stepNumber: props.stepNumber,
+        }
+    }).catch(err => {
+        console.debug('could not report timer event', event, err)
+    })
 }
 
 /**
