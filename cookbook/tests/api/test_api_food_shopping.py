@@ -78,6 +78,16 @@ def test_shopping_food_null_amount(u1_s1, food):
     assert len(entries) == 1
     assert entries[0]['amount'] == 1
 
+
+def test_shopping_food_invalid_amount(u1_s1, food):
+    r = u1_s1.put(
+        reverse(SHOPPING_FOOD_URL, args=[food.id]),
+        {'amount': 'abc'},
+        content_type='application/json'
+    )
+
+    assert r.status_code == 400
+
 # def test_shopping_food_share(u1_s1, u2_s1, food, space_1):
 #     with scope(space=space_1):
 #         user1 = auth.get_user(u1_s1)
