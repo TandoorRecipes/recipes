@@ -54,7 +54,7 @@ from rest_framework import decorators, status, viewsets
 from rest_framework import mixins
 from rest_framework.authtoken.views import ObtainAuthToken
 from rest_framework.decorators import api_view, permission_classes
-from rest_framework.exceptions import APIException, PermissionDenied
+from rest_framework.exceptions import APIException, PermissionDenied, ValidationError as DRFValidationError
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.parsers import MultiPartParser
 from rest_framework.renderers import JSONRenderer, TemplateHTMLRenderer, BaseRenderer
@@ -1119,18 +1119,22 @@ class FoodViewSet(LoggingMixin, TreeMixin, DeleteRelationMixing):
             return Response(content, status=status.HTTP_204_NO_CONTENT)
 
         amount = request.data.get('amount', 1)
+        if amount is None:
+            amount = 1
         unit = request.data.get('unit', None)
         content = {'msg': _(f'{obj.name} was added to the shopping list.')}
 
         try:
             amount = Decimal(str(amount))
         except (InvalidOperation, ValueError):
-            raise APIException({'error': 'Invalid amount — must be a numeric value'}, code=status.HTTP_400_BAD_REQUEST)
+            raise DRFValidationError(
+                {'error': 'Invalid amount — must be a numeric value'}
+            )
 
         if unit is not None:
             unit = Unit.objects.filter(pk=unit, space=request.space).first()
-            if unit and unit is None:
-                raise APIException({'error': 'Unit not found in current space'}, code=status.HTTP_400_BAD_REQUEST)
+            if unit is None:
+                raise DRFValidationError({'error': 'Unit not found in current space'})
 
         ShoppingListEntry.objects.create(food=obj, amount=amount, unit=unit, space=request.space,
                                          created_by=request.user)
