@@ -234,7 +234,7 @@ def test_update_without_servings_with_shopping(u1_s1, meal_type):
         'shared': [],
         'addshopping': True
     },
-                   content_type='application/json')
+               content_type='application/json')
     assert r.status_code == 201
     meal_plan_id = json.loads(r.content)['id']
 
