@@ -1,5 +1,6 @@
 import json
 from datetime import time, timedelta
+from decimal import Decimal
 from django.utils import timezone
 
 import pytest
@@ -10,7 +11,7 @@ from icalendar import Calendar
 from oauth2_provider.models import AccessToken
 from rest_framework.test import APIClient
 
-from cookbook.models import Household, Keyword, MealPlan, MealType, Recipe, UserSpace
+from cookbook.models import Household, Keyword, MealPlan, MealType, Recipe, ShoppingListEntry, UserSpace
 from cookbook.tests.factories import RecipeFactory
 
 LIST_URL = 'api:mealplan-list'
@@ -210,6 +211,63 @@ def test_add_with_shopping(u1_s1, meal_type):
     assert len(
         json.loads(u1_s1.get(
             reverse('api:shoppinglistentry-list')).content)['results']) == 10
+
+
+def test_update_without_servings_with_shopping(u1_s1, meal_type):
+    space = meal_type.space
+    with scope(space=space):
+        recipe = RecipeFactory.create(space=space)
+    r = u1_s1.post(reverse(LIST_URL), {
+        'recipe': {
+            'id': recipe.id,
+            'name': recipe.name,
+            'keywords': []
+        },
+        'meal_type': {
+            'id': meal_type.id,
+            'name': meal_type.name
+        },
+        'from_date': (timezone.localtime(timezone.now())).strftime("%Y-%m-%d"),
+        'to_date': (timezone.localtime(timezone.now())).strftime("%Y-%m-%d"),
+        'servings': 2,
+        'title': 'test',
+        'shared': [],
+        'addshopping': True
+    },
+                   content_type='application/json')
+    assert r.status_code == 201
+    meal_plan_id = json.loads(r.content)['id']
+
+    with scopes_disabled():
+        amounts_before = sorted(ShoppingListEntry.objects.values_list('amount', flat=True))
+    assert len(amounts_before) == 10
+
+    # rescheduling without servings must not fail and must keep amounts (#4926)
+    new_date = (timezone.localtime(timezone.now()) + timedelta(days=3)).strftime("%Y-%m-%d")
+    r = u1_s1.patch(reverse(DETAIL_URL, args={meal_plan_id}), {
+        'from_date': new_date,
+        'to_date': new_date
+    }, content_type='application/json')
+    assert r.status_code == 200
+
+    with scopes_disabled():
+        assert sorted(ShoppingListEntry.objects.values_list('amount', flat=True)) == amounts_before
+
+    # title-only patch without servings must not fail either
+    r = u1_s1.patch(reverse(DETAIL_URL, args={meal_plan_id}), {'title': 'moved'},
+                    content_type='application/json')
+    assert r.status_code == 200
+
+    # changing servings still rescales shopping amounts (2 -> 4 doubles them)
+    r = u1_s1.patch(reverse(DETAIL_URL, args={meal_plan_id}), {'servings': 4},
+                    content_type='application/json')
+    assert r.status_code == 200
+
+    with scopes_disabled():
+        amounts_after = sorted(ShoppingListEntry.objects.values_list('amount', flat=True))
+    assert len(amounts_after) == len(amounts_before)
+    for after, before in zip(amounts_after, amounts_before):
+        assert abs(after - before * 2) < Decimal('0.000001')
 
 
 @pytest.mark.parametrize("arg", [
