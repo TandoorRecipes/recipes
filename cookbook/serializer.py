@@ -1717,7 +1717,7 @@ class MealPlanSerializer(SpacedModelSerializer, WritableNestedModelSerializer, V
     def update(self, obj, validated_data):
         if sr := ShoppingListRecipe.objects.filter(mealplan=obj.id).first():
             SLR = RecipeShoppingEditor(self.context['request'], user=obj.created_by, space=obj.space, id=sr.id)
-            SLR.edit(mealplan=obj, servings=validated_data['servings'])
+            SLR.edit(mealplan=obj, servings=validated_data.get('servings', obj.servings))
 
         return super().update(obj, validated_data)
 
