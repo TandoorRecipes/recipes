@@ -78,6 +78,9 @@ def build_ai_request(ai_provider, messages, **extra):
         'messages': messages,
         **extra,
     }
+    # LM Studio rejects response_format json_object; an open object schema requests the same JSON mode
+    if ai_provider.model_name.startswith('lm_studio/') and ai_request.get('response_format') == {'type': 'json_object'}:
+        ai_request['response_format'] = {'type': 'json_schema', 'json_schema': {'name': 'json_object', 'schema': {'type': 'object'}}}
     api_base = get_ai_api_base(ai_provider)
     if api_base:
         ai_request['api_base'] = api_base
