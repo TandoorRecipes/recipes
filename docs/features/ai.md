@@ -77,6 +77,18 @@ URL: (leave empty)
 Log credit cost: enabled
 ```
 
+#### LM Studio
+
+Use the `lm_studio/` prefix so LiteLLM routes the request to LM Studio, and add the URL to `AI_ALLOWED_URLS`. Tandoor then asks LM Studio for JSON with a schema, since LM Studio does not accept the `json_object` response format.
+
+```text
+Name: LM Studio
+Model name: lm_studio/<model identifier shown in LM Studio>
+API key: <your LM Studio API token, or any value if authentication is off>
+URL: http://<host running LM Studio>:1234/v1
+Log credit cost: disabled
+```
+
 ### Requirements for models
 Tandoor expects structured JSON responses from every AI call, so your model must support JSON mode or reliably return JSON.
 For image/PDF import the provider must support vision inputs.
