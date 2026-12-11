@@ -1092,7 +1092,8 @@ class FoodViewSet(LoggingMixin, TreeMixin, DeleteRelationMixing):
             qs = qs.annotate(shopping_status=Value(False, output_field=BooleanField()))
 
         return qs \
-            .prefetch_related('onhand_users', 'inherit_fields', 'child_inherit_fields', 'substitute') \
+            .prefetch_related('onhand_users', 'inherit_fields', 'child_inherit_fields', 'substitute',
+                              'properties', 'properties__property_type', 'shopping_lists') \
             .select_related('recipe', 'supermarket_category')
 
     def get_queryset(self):
@@ -1814,6 +1815,7 @@ class RecipeViewSet(LoggingMixin, viewsets.ModelViewSet, DeleteRelationMixing):
                                                                     'steps__ingredients__food__onhand_users',
                                                                     'steps__ingredients__food__substitute',
                                                                     'steps__ingredients__food__child_inherit_fields',
+                                                                    'steps__ingredients__food__shopping_lists',
                                                                     'steps__ingredients__unit',
                                                                     'steps__ingredients__unit__unit_conversion_base_relation',
                                                                     'steps__ingredients__unit__unit_conversion_base_relation__base_unit',

@@ -239,7 +239,9 @@ class CustomOnHandField(serializers.Field):
                 shared_users = get_household_user_ids(self.context["request"].user_space)
             except AttributeError:  # Anonymous users (using share links) don't have shared users
                 shared_users = []
-            return obj.onhand_users.filter(id__in=shared_users).exists()
+            # use .all() so that a prefetched onhand_users is not queried again for every food
+            shared_users = set(shared_users)
+            return any(user.id in shared_users for user in obj.onhand_users.all())
         except AttributeError:
             return []
 
@@ -1073,6 +1075,10 @@ class FoodSerializer(UniqueFieldsMixin, WritableNestedModelSerializer, ExtendedR
                 shared_users = get_household_user_ids(self.context["request"].user_space)
             except AttributeError:  # Anonymous users (using share links) don't have shared users
                 shared_users = []
+            # without substitutes the answer is always False; only skip the query when they are prefetched
+            prefetched = getattr(obj, '_prefetched_objects_cache', {})
+            if 'substitute' in prefetched and not (prefetched['substitute'] or obj.substitute_siblings or obj.substitute_children):
+                return False
             filter = Q(id__in=obj.substitute.all())
             if obj.substitute_siblings:
                 filter |= Q(path__startswith=obj.path[:Food.steplen * (obj.depth - 1)], depth=obj.depth)
