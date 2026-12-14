@@ -164,7 +164,7 @@ def test_invite_link_unauthenticated_redirects_to_signup(client, invite_link):
     """Unauthenticated user with invite should be redirected to signup."""
     response = client.get(f'/invite/{invite_link.uuid}')
     assert response.status_code == 302
-    assert '/accounts/signup/' in response.url
+    assert '/account/signup/' in response.url
 
 
 
