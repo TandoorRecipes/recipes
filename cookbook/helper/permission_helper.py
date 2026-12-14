@@ -606,6 +606,14 @@ def create_space_for_user(user, name=None):
         return user_space
 
 
+def get_valid_invite_link(token):
+    """
+    return the invite link for the given token if it is still usable (not expired and not used), else None
+    :param token: invite link uuid
+    """
+    return InviteLink.objects.filter(valid_until__gte=timezone.now().date(), used_by=None, uuid=token).first()
+
+
 def process_invite_token(user, token):
     """
     given a user and a token, process the invite link and create the appropriate user space
@@ -613,7 +621,7 @@ def process_invite_token(user, token):
     :param token:
     :return:
     """
-    if link := InviteLink.objects.filter(valid_until__gte=timezone.now().date(), used_by=None, uuid=token).first():
+    if link := get_valid_invite_link(token):
         if user.is_authenticated:
             if not user.userspace_set.filter(space=link.space).exists():
                 if not link.reusable:
