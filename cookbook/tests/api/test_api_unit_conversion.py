@@ -140,19 +140,18 @@ def test_add_duplicate(u1_s1, u1_s2, obj_1):
     assert r.status_code == 201
     assert response['id'] == obj_1.id
 
+    # same names in another space create a separate conversion, referencing by name since
+    # nested objects with ids from another space are discarded
     r = u1_s2.post(reverse(LIST_URL), {
         'food': {
-            'id': obj_1.food.id,
             'name': obj_1.food.name
         },
         'base_amount': 100,
         'base_unit': {
-            'id': obj_1.base_unit.id,
             'name': obj_1.base_unit.name
         },
         'converted_amount': 100,
         'converted_unit': {
-            'id': obj_1.converted_unit.id,
             'name': obj_1.converted_unit.name
         }
     },
