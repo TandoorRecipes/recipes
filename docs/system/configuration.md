@@ -181,7 +181,7 @@ LOCAL_STORAGE_PATHS=/path/to/local/recipes
 
 Set the number of gunicorn workers to start when starting using `boot.sh` (all container installations).
 The default is likely appropriate for most installations.
-See [Gunicorn docs](https://docs.gunicorn.org/en/stable/design.html#how-many-workers) for recommended settings.
+See [Gunicorn docs](https://gunicorn.org/design/#how-many-workers) for recommended settings.
 
 ```
 GUNICORN_WORKERS=3
@@ -193,7 +193,7 @@ GUNICORN_WORKERS=3
 
 Set the number of gunicorn threads to start when starting using `boot.sh` (all container installations).
 The default is likely appropriate for most installations.
-See [Gunicorn docs](https://docs.gunicorn.org/en/stable/design.html#how-many-workers) for recommended settings.
+See [Gunicorn docs](https://gunicorn.org/design/#how-many-workers) for recommended settings.
 
 ```
 GUNICORN_THREADS=2
@@ -206,7 +206,7 @@ GUNICORN_THREADS=2
 
 Set the timeout in seconds of gunicorn when starting using `boot.sh` (all container installations).
 The default is likely appropriate for most installations. However, if you are using a LLM which high response times gunicornmight time out during the wait until the LLM finished, in such cases you might want to increase the timeout.
-See [Gunicorn docs](https://docs.gunicorn.org/en/stable/settings.html#timeout) for default settings.
+See [Gunicorn docs](https://gunicorn.org/reference/settings/#timeout) for default settings.
 
 ```
 GUNICORN_TIMEOUT=30
