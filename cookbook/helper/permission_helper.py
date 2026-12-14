@@ -384,12 +384,14 @@ class CustomIsShare(permissions.BasePermission):
         return False
 
 
-def has_recipe_permission(request, recipe, allow_shared=True):
+def has_recipe_permission(request, recipe, allow_shared=True, read_only=False):
     """
     Custom permission class for recipe api endpoint
     :param request request that holds context data (especially space and share parameter)
     :param recipe to check permission for
     :param allow_shared if True, share links are allowed, default True
+    :param read_only if True, only read access to the recipe is required, regardless of the request method
+           (e.g. for objects like logs that reference a recipe without modifying it), default False
     """
     share = request.query_params.get('share', None)
     if share and request.method in SAFE_METHODS and allow_shared:
@@ -403,7 +405,7 @@ def has_recipe_permission(request, recipe, allow_shared=True):
     if recipe.private:
         return ((recipe.created_by == request.user) or (request.user in recipe.shared.all())) and recipe.space == request.space
     else:
-        return ((has_group_permission(request, ['guest']) and request.method in SAFE_METHODS)
+        return ((has_group_permission(request, ['guest']) and (read_only or request.method in SAFE_METHODS))
                 or has_group_permission(request, ['user'])) and recipe.space == request.space
 
 
