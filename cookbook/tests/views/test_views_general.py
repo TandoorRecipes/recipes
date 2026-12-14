@@ -102,7 +102,7 @@ def test_setup(arg, request, ext_recipe_1_s1):
 
 
 @pytest.mark.parametrize("arg", [
-    ['a_u', 200],
+    ['a_u', 302],
     ['g1_s1', 200],
     ['u1_s1', 200],
     ['a1_s1', 200],
