@@ -2267,7 +2267,7 @@ class ShoppingListRecipeViewSet(LoggingMixin, viewsets.ModelViewSet):
 
         if serializer.is_valid():
             entries_data = serializer.validated_data['entries']
-            shopping_lists_ids = serializer.validated_data.get('shopping_lists_ids')
+            shopping_lists_ids = serializer.validated_data.get('shopping_lists_ids') or []
 
             requested_unit_ids = {e['unit_id'] for e in entries_data if e.get('unit_id')}
             requested_food_ids = {e['food_id'] for e in entries_data if e.get('food_id')}
