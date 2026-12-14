@@ -37,17 +37,10 @@ def adapter():
     return AllAuthCustomAdapter()
 
 
-def _make_request(view_name, session=None):
-    """Create a request with a specific resolver_match view_name."""
+def _make_request(session=None):
+    """Create a request with the given session."""
     request = RequestFactory().get('/fake/')
     request.session = session or {}
-
-    class FakeMatch:
-        pass
-
-    match = FakeMatch()
-    match.view_name = view_name
-    request.resolver_match = match
     return request
 
 
@@ -75,38 +68,38 @@ def invite_link(invite_space):
 # ---------------------- ADAPTER is_open_for_signup TESTS -----------------------
 
 
-@override_settings(SOCIAL_PROVIDERS=['allauth.socialaccount.providers.openid_connect'])
-def test_adapter_social_signup_allowed_with_providers(adapter):
-    """Social signup form should be open when providers are configured."""
-    request = _make_request('socialaccount_signup')
-    assert adapter.is_open_for_signup(request) is True
+@override_settings(ENABLE_SIGNUP=True)
+def test_social_adapter_signup_allowed_when_enabled():
+    """Social signup should be allowed when ENABLE_SIGNUP is True."""
+    request = _make_request()
+    assert TandoorSocialAccountAdapter().is_open_for_signup(request, None) is True
 
 
-@override_settings(SOCIAL_PROVIDERS=[])
-def test_adapter_social_signup_blocked_without_providers(adapter):
-    """Social signup form should be blocked when no providers configured."""
-    request = _make_request('socialaccount_signup')
-    assert adapter.is_open_for_signup(request) is False
+@override_settings(ENABLE_SIGNUP=False)
+def test_social_adapter_signup_blocked_when_disabled():
+    """Social signup should be blocked when ENABLE_SIGNUP is False and no invite token."""
+    request = _make_request()
+    assert TandoorSocialAccountAdapter().is_open_for_signup(request, None) is False
 
 
 @override_settings(ENABLE_SIGNUP=True)
 def test_adapter_local_signup_allowed_when_enabled(adapter):
     """Local signup should be allowed when ENABLE_SIGNUP is True."""
-    request = _make_request('account_signup')
+    request = _make_request()
     assert adapter.is_open_for_signup(request) is True
 
 
 @override_settings(ENABLE_SIGNUP=False)
 def test_adapter_local_signup_blocked_when_disabled(adapter):
     """Local signup should be blocked when ENABLE_SIGNUP is False and no invite token."""
-    request = _make_request('account_signup')
+    request = _make_request()
     assert adapter.is_open_for_signup(request) is False
 
 
 @override_settings(ENABLE_SIGNUP=False)
 def test_adapter_local_signup_allowed_with_invite_token(adapter, invite_link):
     """Local signup should be allowed with a valid invite token even when ENABLE_SIGNUP is False."""
-    request = _make_request('account_signup', session={'signup_token': str(invite_link.uuid)})
+    request = _make_request(session={'signup_token': str(invite_link.uuid)})
     assert adapter.is_open_for_signup(request) is True
 
 
@@ -123,38 +116,15 @@ def test_adapter_local_signup_blocked_with_expired_invite(adapter, invite_space)
             created_by=admin,
         )
 
-    request = _make_request('account_signup', session={'signup_token': str(expired_link.uuid)})
+    request = _make_request(session={'signup_token': str(expired_link.uuid)})
     assert adapter.is_open_for_signup(request) is False
 
 
 @override_settings(ENABLE_SIGNUP=False)
 def test_adapter_local_signup_blocked_with_invalid_token(adapter):
     """Local signup should be blocked with a non-existent invite token."""
-    request = _make_request('account_signup', session={'signup_token': str(uuid.uuid4())})
+    request = _make_request(session={'signup_token': str(uuid.uuid4())})
     assert adapter.is_open_for_signup(request) is False
-
-
-@override_settings(ENABLE_SIGNUP=False)
-def test_adapter_oauth_callback_allowed(adapter):
-    """OAuth callbacks (non-signup views) should not be blocked by ENABLE_SIGNUP."""
-    request = _make_request('openid_connect_callback')
-    assert adapter.is_open_for_signup(request) is True
-
-
-@override_settings(ENABLE_SIGNUP=False)
-def test_adapter_unknown_view_allowed(adapter):
-    """Unknown view names should defer to default (allow), not block."""
-    request = _make_request('some_other_view')
-    assert adapter.is_open_for_signup(request) is True
-
-
-@override_settings(ENABLE_SIGNUP=False)
-def test_adapter_no_resolver_match(adapter):
-    """Request with no resolver_match (e.g. 404) should not crash."""
-    request = RequestFactory().get('/fake/')
-    request.session = {}
-    request.resolver_match = None
-    assert adapter.is_open_for_signup(request) is True
 
 
 # ---------------------- INVITE LINK VIEW TESTS -----------------------
