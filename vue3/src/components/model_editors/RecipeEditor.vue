@@ -139,7 +139,7 @@
                                     v-model="editingObj.showIngredientOverview"></v-checkbox>
 
                         <v-text-field :label="$t('Imported_From')" v-model="editingObj.sourceUrl"></v-text-field>
-                        <v-checkbox :label="$t('Private_Recipe')" persistent-hint :hint="$t('Private_Recipe_Help')" v-model="editingObj._private"></v-checkbox>
+                        <v-checkbox :label="$t('Private_Recipe')" persistent-hint :hint="$t('Private_Recipe_HelpNew')" v-model="editingObj._private"></v-checkbox>
                         <v-model-select chips multiple model="User" :label="$t('Share')" persistent-hint v-model="editingObj.shared"
                                         append-to-body v-if="editingObj._private"></v-model-select>
 

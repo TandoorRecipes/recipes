@@ -2,10 +2,11 @@ import json
 
 import pytest
 from django.contrib import auth
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import reverse
 from django_scopes import scope, scopes_disabled
 
-from cookbook.models import Food, UserPreference
+from cookbook.models import Food, UserFile, UserPreference
 
 LIST_URL = 'api:userpreference-list'
 DETAIL_URL = 'api:userpreference-detail'
@@ -89,6 +90,24 @@ def test_preference_update(u1_s1, u2_s1):
     assert r.status_code == 404
     with scopes_disabled():
         assert not UserPreference.objects.filter(user=auth.get_user(u2_s1)).exists()
+
+
+def test_preference_image_other_space(u1_s1, u1_s2, space_2):
+    with scopes_disabled():
+        user_file = UserFile.objects.create(
+            name='test',
+            file=SimpleUploadedFile('test.png', b'test', content_type='image/png'),
+            created_by=auth.get_user(u1_s2),
+            space=space_2,
+        )
+
+    r = u1_s1.patch(
+        reverse(DETAIL_URL, args={auth.get_user(u1_s1).id}),
+        {'image': {'id': user_file.id, 'name': user_file.name}},
+        content_type='application/json',
+    )
+    with scopes_disabled():
+        assert UserPreference.objects.get(user=auth.get_user(u1_s1)).image is None
 
 
 def test_preference_delete(u1_s1, u2_s1):

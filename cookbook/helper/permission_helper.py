@@ -45,8 +45,9 @@ def has_group_permission(request, groups, no_cache=False):
     :param groups: list or tuple of groups the user should be checked for
     :return: True if user is in allowed groups, false otherwise
     """
-    if not request.user.is_authenticated:
+    if not request.user.is_authenticated or getattr(request, 'space', None) is None:
         return False
+
     groups_allowed = get_allowed_groups(groups)
 
     CACHE_KEY = f'GROUP_CACHE_{request.user.pk}_{request.space.pk}'

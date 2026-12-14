@@ -9,7 +9,7 @@ from drf_spectacular.utils import extend_schema_field
 
 from django.forms.models import model_to_dict
 from django.contrib.auth.models import AnonymousUser, Group, User
-from django.core.cache import caches
+from django.core.cache import caches, cache
 from django.core.mail import send_mail
 from django.db.models import Q, QuerySet, Sum
 from django.http import BadHeaderError, Http404
@@ -26,7 +26,7 @@ from rest_framework.fields import IntegerField
 from rest_framework.status import HTTP_403_FORBIDDEN
 
 from cookbook.helper.CustomStorageClass import CachedS3Boto3Storage
-from cookbook.helper.HelperFunctions import str2bool
+from cookbook.helper.HelperFunctions import str2bool, is_safe_url
 from cookbook.helper.ai_helper import get_monthly_token_usage
 from cookbook.helper.image_processing import is_file_type_allowed
 from cookbook.helper.permission_helper import above_space_limit, create_space_for_user, get_household_user_ids, CustomRecipePermission, has_meal_plan_permission, \
@@ -99,6 +99,9 @@ class WritableNestedModelSerializer(WNMS):
                     else:
                         del data[f]
                 elif data[f]:
+                    # writable nested accepts both PK and the name of the pk attribute. to make permission checks easier this only accepts IDs
+                    if 'pk' in data[f]:
+                        del data[f]
                     if hasattr(self.fields[f].Meta.model, 'scoped_model') and 'id' in data[f]:
                         # if its a scoped model but the given ID does not exist in the space, remove from request as if it was never passed
                         if not self.fields[f].Meta.model.objects.filter(id=data[f]['id'], space=self.context['request'].space).exists():
@@ -126,13 +129,13 @@ class WritableNestedModelSerializer(WNMS):
                         allowed_set = set(self.fields[f].child.Meta.model.objects.filter(id__in=[x['id'] for x in data[f] if 'id' in x]).values_list('id', flat=True))
 
                         # Retain only valid entries while safely handling missing 'id' keys
-                        data[f] = [x for x in data[f] if 'id' not in x or x.get('id') in allowed_set]
+                        data[f] = [x for x in data[f] if ('id' not in x or x.get('id') in allowed_set) and 'pk' not in x]
                     elif self.fields[f].child.Meta.model.__name__ == 'User':
                         # get list of allowed users from space members
                         allowed_set = set(UserSpace.objects.filter(space=self.context['request'].space).values_list('user_id', flat=True))
 
                         # Retain only valid entries while safely handling missing 'id' keys
-                        data[f] = [x for x in data[f] if 'id' not in x or x.get('id') in allowed_set]
+                        data[f] = [x for x in data[f] if ('id' not in x or x.get('id') in allowed_set) and 'pk' not in x]
         return super().to_internal_value(data)
 
 class ValidateRecipeMixin:
@@ -456,6 +459,11 @@ class AiProviderSerializer(serializers.ModelSerializer):
 
     def update(self, instance, validated_data):
         validated_data = self.handle_global_space_logic(validated_data, instance=instance)
+
+        # invalidate API key when URL is changed ro prevent credential extraction
+        if 'url' in validated_data and validated_data['url'] != instance.url:
+            instance.api_key = ""
+
         return super().update(instance, validated_data)
 
     def handle_global_space_logic(self, validated_data, instance=None):
@@ -616,6 +624,13 @@ class UserSpaceSerializer(WritableNestedModelSerializer):
 
     def create(self, validated_data):
         raise ValidationError('Cannot create using this endpoint')
+    
+    def update(self, instance, validated_data):
+
+        CACHE_KEY = f'GROUP_CACHE_{instance.user.pk}_{instance.space.pk}'
+        cache.delete(CACHE_KEY)
+
+        super().update(instance, validated_data)
 
     class Meta:
         model = UserSpace
@@ -736,8 +751,7 @@ class UserPreferenceSerializer(WritableNestedModelSerializer):
         return super().to_internal_value(data)
 
     def update(self, instance, validated_data):
-        with scopes_disabled():
-            return super().update(instance, validated_data)
+        return super().update(instance, validated_data)
 
     def create(self, validated_data):
         raise ValidationError('Cannot create using this endpoint')
@@ -798,6 +812,13 @@ class ConnectorConfigSerializer(SpacedModelSerializer):
         validated_data['created_by'] = self.context['request'].user
         return super().create(validated_data)
 
+    def update(self, instance, validated_data):
+        # invalidate key when URL is changed to prevent credential extraction
+        if 'url' in validated_data and validated_data['url'] != instance.url:
+            instance.token = ""
+
+        return super().update(instance, validated_data)
+
     class Meta:
         model = ConnectorConfig
         fields = (
@@ -818,6 +839,14 @@ class StorageSerializer(WritableNestedModelSerializer, SpacedModelSerializer):
     def create(self, validated_data):
         validated_data['created_by'] = self.context['request'].user
         return super().create(validated_data)
+
+    def update(self, instance, validated_data):
+
+        # invalidate key when URL is changed to prevent credential extraction
+        if 'url' in validated_data and validated_data['url'] != instance.url:
+            instance.token = ""
+
+        return super().update(instance, validated_data)
 
     class Meta:
         model = Storage
@@ -1442,6 +1471,13 @@ class RecipeSerializer(RecipeBaseSerializer):
         validated_data['space'] = self.context['request'].space
         return super().create(validated_data)
 
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        # never return non http(s) urls (e.g. javascript:) as they are rendered as links in the frontend
+        if 'source_url' in data and not is_safe_url(data['source_url']):
+            data['source_url'] = None
+        return data
+
     class Meta:
         model = Recipe
         fields = (
@@ -1455,6 +1491,11 @@ class RecipeSerializer(RecipeBaseSerializer):
 class RecipeImageSerializer(WritableNestedModelSerializer):
     image = serializers.ImageField(required=False, allow_null=True)
     image_url = serializers.CharField(max_length=4096, required=False, allow_null=True)
+
+    def validate_image(self, value):
+        if value and not is_file_type_allowed(value.name, image_only=True):
+            raise serializers.ValidationError(_('Unsupported image type.'))
+        return value
 
     def create(self, validated_data):
         if 'image' in validated_data and not is_file_type_allowed(validated_data['image'].name, image_only=True):
@@ -1823,7 +1864,7 @@ class ShoppingListEntrySerializer(WritableNestedModelSerializer):
     food = FoodShoppingSerializer(allow_null=True)
     unit = UnitSerializer(allow_null=True, required=False)
     shopping_lists = ShoppingListSerializer(many=True, required=False)
-    list_recipe_data = ShoppingListRecipeSerializer(source='list_recipe', read_only=True)
+    list_recipe_data = serializers.SerializerMethodField(method_name='get_list_recipe_data', read_only=True)
     amount = CustomDecimalField()
     created_by = UserSerializer(read_only=True)
     completed_at = serializers.DateTimeField(allow_null=True, required=False)
@@ -1858,6 +1899,17 @@ class ShoppingListEntrySerializer(WritableNestedModelSerializer):
                     del data['completed_at']
 
         return super().run_validation(data)
+
+    @extend_schema_field(ShoppingListRecipeSerializer)
+    def get_list_recipe_data(self, obj):
+        if not obj.list_recipe:
+            return None
+
+        if obj.list_recipe.recipe and not CustomRecipePermission().has_object_permission(
+                self.context['request'], None, obj.list_recipe.recipe):
+            return None
+
+        return ShoppingListRecipeSerializer(context=self.context).to_representation(obj.list_recipe)
 
     def create(self, validated_data):
         validated_data['space'] = self.context['request'].space
@@ -2205,7 +2257,7 @@ class AccessTokenSerializer(serializers.ModelSerializer):
 
     @extend_schema_field(str)
     def get_token(self, obj):
-        if (timezone.now() - obj.created).seconds < 15:
+        if (timezone.now() - obj.created).total_seconds() < 15:
             return obj.token
         if obj.scope == 'bookmarklet' or obj.scope == 'mealplan':
             # bookmarklet and mealplan only tokens are always returned because they have very limited access and are needed for the bookmarklet function to work
@@ -2343,6 +2395,13 @@ class RecipeExportSerializer(WritableNestedModelSerializer):
     nutrition = NutritionInformationSerializer(allow_null=True, required=False)
     steps = StepExportSerializer(many=True)
     keywords = KeywordExportSerializer(many=True)
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        # never return non http(s) urls (e.g. javascript:) as they are rendered as links in the frontend
+        if 'source_url' in data and not is_safe_url(data['source_url']):
+            data['source_url'] = None
+        return data
 
     class Meta:
         model = Recipe
