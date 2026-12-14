@@ -127,3 +127,37 @@ def test_shopping_with_header_ingredient(u1_s1, recipe):
     u1_s1.put(reverse(SHOPPING_RECIPE_URL, args={recipe.id}))
     assert json.loads(u1_s1.get(reverse(SHOPPING_LIST_URL)).content)['count'] == 10
     assert json.loads(u1_s1.get(reverse('api:ingredient-list')).content)['count'] == 11
+
+
+def test_shopping_recipe_selected_ingredients(u1_s1, recipe):
+    with scopes_disabled():
+        ingredients = list(Ingredient.objects.filter(step__recipe=recipe).values_list('id', flat=True))[:3]
+
+    r = u1_s1.put(reverse(SHOPPING_RECIPE_URL, args={recipe.id}), {'ingredients': ingredients}, content_type='application/json')
+    assert r.status_code == 200
+    assert json.loads(u1_s1.get(reverse(SHOPPING_LIST_URL)).content)['count'] == 3
+
+
+def test_shopping_recipe_private_ingredients(u1_s1, u2_s1, recipe, recipe_1_s1):
+    with scopes_disabled():
+        recipe_1_s1.private = True
+        recipe_1_s1.created_by = auth.get_user(u2_s1)
+        recipe_1_s1.save()
+        ingredients = list(Ingredient.objects.filter(step__recipe=recipe).values_list('id', flat=True))[:1]
+        ingredients += list(Ingredient.objects.filter(step__recipe=recipe_1_s1).values_list('id', flat=True))
+
+    r = u1_s1.put(reverse(SHOPPING_RECIPE_URL, args={recipe.id}), {'ingredients': ingredients}, content_type='application/json')
+    assert r.status_code == 200
+    # ingredients of a private recipe of another user are not added
+    assert json.loads(u1_s1.get(reverse(SHOPPING_LIST_URL)).content)['count'] == 1
+
+
+def test_shopping_recipe_foreign_ingredients(u1_s1, recipe, recipe_1_s2):
+    with scopes_disabled():
+        ingredients = list(Ingredient.objects.filter(step__recipe=recipe).values_list('id', flat=True))[:1]
+        ingredients += list(Ingredient.objects.filter(step__recipe=recipe_1_s2).values_list('id', flat=True))
+
+    r = u1_s1.put(reverse(SHOPPING_RECIPE_URL, args={recipe.id}), {'ingredients': ingredients}, content_type='application/json')
+    assert r.status_code == 200
+    # ingredients of a recipe in another space are not added
+    assert json.loads(u1_s1.get(reverse(SHOPPING_LIST_URL)).content)['count'] == 1
