@@ -609,9 +609,11 @@ def create_space_for_user(user, name=None):
 def get_valid_invite_link(token):
     """
     return the invite link for the given token if it is still usable (not expired and not used), else None
+    invites point to a space the user is not (yet) part of, so the lookup always runs unscoped
     :param token: invite link uuid
     """
-    return InviteLink.objects.filter(valid_until__gte=timezone.now().date(), used_by=None, uuid=token).first()
+    with scopes_disabled():
+        return InviteLink.objects.filter(valid_until__gte=timezone.now().date(), used_by=None, uuid=token).first()
 
 
 def process_invite_token(user, token):
