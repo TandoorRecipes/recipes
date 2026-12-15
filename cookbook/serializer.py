@@ -633,7 +633,7 @@ class UserSpaceSerializer(WritableNestedModelSerializer):
         CACHE_KEY = f'GROUP_CACHE_{instance.user.pk}_{instance.space.pk}'
         cache.delete(CACHE_KEY)
 
-        super().update(instance, validated_data)
+        return super().update(instance, validated_data)
 
     class Meta:
         model = UserSpace
