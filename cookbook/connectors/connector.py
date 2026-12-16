@@ -1,8 +1,8 @@
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
-from typing import Optional
+from typing import Optional, Dict, Any
 
-from cookbook.models import ShoppingListEntry, User, ConnectorConfig
+from cookbook.models import ShoppingListEntry, User, ConnectorConfig, Space
 
 
 @dataclass
@@ -40,6 +40,19 @@ class ShoppingListEntryDTO:
         )
 
 
+@dataclass
+class EventDTO:
+    """
+    An event that is not tied to a model signal (e.g. a recipe step timer), sent to connectors via ConnectorManager.add_event.
+    `payload` is the full envelope ({id, event, occurred_at, space, user, data}),
+    `minimal_data` replaces `payload['data']` for connectors configured with the minimal payload mode.
+    """
+    space: Space
+    name: str
+    payload: Dict[str, Any]
+    minimal_data: Dict[str, Any]
+
+
 # A Connector is 'destroyed' & recreated each time 'any' ConnectorConfig in a space changes.
 class Connector(ABC):
     @abstractmethod
@@ -58,6 +71,12 @@ class Connector(ABC):
     @abstractmethod
     async def on_shopping_list_entry_deleted(self, instance: ShoppingListEntryDTO) -> None:
         pass
+
+    async def on_event(self, event: EventDTO) -> None:
+        """
+        Called for events that are not model changes (e.g. recipe step timers). Connectors that don't support events ignore them.
+        """
+        return None
 
     @abstractmethod
     async def close(self) -> None:

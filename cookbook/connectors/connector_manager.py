@@ -12,8 +12,9 @@ from typing import List, Any, Dict, Optional, Type
 from django.conf import settings
 from django_scopes import scope
 
-from cookbook.connectors.connector import Connector, ShoppingListEntryDTO
+from cookbook.connectors.connector import Connector, ShoppingListEntryDTO, EventDTO
 from cookbook.connectors.homeassistant import HomeAssistant
+from cookbook.connectors.webhook import Webhook
 from cookbook.models import ShoppingListEntry, Space, ConnectorConfig
 
 REGISTERED_CLASSES: UnionType | Type = ShoppingListEntry
@@ -23,11 +24,12 @@ class ActionType(Enum):
     CREATED = 1
     UPDATED = 2
     DELETED = 3
+    EVENT = 4
 
 
 @dataclass
 class Work:
-    instance: REGISTERED_CLASSES | ConnectorConfig
+    instance: REGISTERED_CLASSES | ConnectorConfig | EventDTO
     actionType: ActionType
 
 
@@ -84,6 +86,23 @@ class ConnectorManager(metaclass=Singleton):
                 self._queue.put_nowait(Work(instance, action_type))
             except queue.Full:
                 self._logger.info(f"queue was full, so skipping {action_type} of type {type(instance)}")
+
+    @staticmethod
+    def add_event(event: EventDTO) -> bool:
+        """
+        Queue an event that is not a model change (e.g. a recipe step timer) for all connectors of the event's space.
+        Does nothing if external connectors are disabled.
+        :return: True if the event was queued
+        """
+        if not ConnectorManager.is_initialized():
+            return False
+        manager = ConnectorManager()
+        try:
+            manager._queue.put_nowait(Work(event, ActionType.EVENT))
+            return True
+        except queue.Full:
+            manager._logger.info(f"queue was full, so skipping event {event.name}")
+            return False
 
     def stop(self):
         self._queue.put(None)
@@ -177,6 +196,8 @@ class ConnectorManager(metaclass=Singleton):
         match config.type:
             case ConnectorConfig.HOMEASSISTANT:
                 return HomeAssistant(config)
+            case ConnectorConfig.WEBHOOK:
+                return Webhook(config)
             case _:
                 return None
 
@@ -200,8 +221,12 @@ async def _close_connectors(connectors: List[Connector]):
         logging.exception("received an exception while closing one of the connectors")
 
 
-async def run_connectors(connectors: List[Connector], instance: REGISTERED_CLASSES, action_type: ActionType):
+async def run_connectors(connectors: List[Connector], instance: REGISTERED_CLASSES | EventDTO, action_type: ActionType):
     tasks: List[Task] = list()
+
+    if isinstance(instance, EventDTO):
+        for connector in connectors:
+            tasks.append(asyncio.create_task(connector.on_event(instance)))
 
     if isinstance(instance, ShoppingListEntry):
         shopping_list_entry = ShoppingListEntryDTO.try_create_from_entry(instance)
