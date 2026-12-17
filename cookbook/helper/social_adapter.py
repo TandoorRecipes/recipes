@@ -138,12 +138,14 @@ class TandoorSocialAccountAdapter(DefaultSocialAccountAdapter):
         """
         user = super().save_user(request, sociallogin, form=form)
 
+        joined_default_space = False
         if settings.SOCIAL_DEFAULT_ACCESS:
             space = Space.objects.first()
             group = Group.objects.filter(name=settings.SOCIAL_DEFAULT_GROUP).first()
             if space and group:
-                user_space = UserSpace.objects.create(space=space, user=request.user, active=False)
+                user_space = UserSpace.objects.create(space=space, user=user, active=settings.SOCIAL_DEFAULT_SPACE_ONLY)
                 user_space.groups.add(group)
+                joined_default_space = True
 
         if 'signup_token' in request.session:
             value = request.session['signup_token']
@@ -151,6 +153,8 @@ class TandoorSocialAccountAdapter(DefaultSocialAccountAdapter):
             request.session.modified = True
             process_invite_token(user, value)
 
-        create_space_for_user(user)
+        # with SOCIAL_DEFAULT_SPACE_ONLY the default space is the user's only space, no personal space is created
+        if not (settings.SOCIAL_DEFAULT_SPACE_ONLY and joined_default_space):
+            create_space_for_user(user)
 
         return user

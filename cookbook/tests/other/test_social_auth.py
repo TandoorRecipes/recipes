@@ -274,6 +274,64 @@ def test_invite_link_nonexistent_uuid(client):
     assert 'signup' not in response.url
 
 
+# ---------------------- SOCIAL ADAPTER save_user TESTS -----------------------
+
+@pytest.fixture
+def save_user_patched(monkeypatch, new_social_user):
+    """skip allauth's own user creation, return the prepared user instead"""
+    from allauth.socialaccount.adapter import DefaultSocialAccountAdapter
+    monkeypatch.setattr(DefaultSocialAccountAdapter, 'save_user', lambda self, request, sociallogin, form=None: new_social_user)
+    return new_social_user
+
+
+def _signup(signup_request):
+    signup_request.session = {}
+    TandoorSocialAccountAdapter().save_user(signup_request, sociallogin=None)
+
+
+def _user_spaces(user):
+    with scopes_disabled():
+        return list(UserSpace.objects.filter(user=user).select_related('space'))
+
+
+@override_settings(SOCIAL_DEFAULT_ACCESS=False, SOCIAL_DEFAULT_SPACE_ONLY=False)
+def test_save_user_creates_personal_space(save_user_patched, signup_request):
+    _signup(signup_request)
+    spaces = _user_spaces(save_user_patched)
+    assert len(spaces) == 1
+    assert spaces[0].active
+    assert spaces[0].space.created_by == save_user_patched
+
+
+@override_settings(SOCIAL_DEFAULT_ACCESS=True, SOCIAL_DEFAULT_GROUP='user', SOCIAL_DEFAULT_SPACE_ONLY=False)
+def test_save_user_default_access_adds_inactive_default_space(save_user_patched, signup_request, social_signup_space):
+    _signup(signup_request)
+    spaces = {us.space: us for us in _user_spaces(save_user_patched)}
+    assert len(spaces) == 2
+    assert not spaces[social_signup_space].active
+    assert spaces[social_signup_space].groups.filter(name='user').exists()
+
+
+@override_settings(SOCIAL_DEFAULT_ACCESS=True, SOCIAL_DEFAULT_GROUP='user', SOCIAL_DEFAULT_SPACE_ONLY=True)
+def test_save_user_default_space_only(save_user_patched, signup_request, social_signup_space):
+    _signup(signup_request)
+    spaces = _user_spaces(save_user_patched)
+    assert len(spaces) == 1
+    assert spaces[0].space == social_signup_space
+    assert spaces[0].active
+    assert spaces[0].groups.filter(name='user').exists()
+
+
+@override_settings(SOCIAL_DEFAULT_ACCESS=True, SOCIAL_DEFAULT_GROUP='user', SOCIAL_DEFAULT_SPACE_ONLY=True)
+def test_save_user_default_space_only_without_space(save_user_patched, signup_request):
+    """the very first user still gets a (personal) space when none exists"""
+    _signup(signup_request)
+    spaces = _user_spaces(save_user_patched)
+    assert len(spaces) == 1
+    assert spaces[0].active
+    assert spaces[0].space.created_by == save_user_patched
+
+
 # ---------------------- SOCIAL ADAPTER TESTS -----------------------
 
 
