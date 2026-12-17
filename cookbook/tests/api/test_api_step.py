@@ -7,6 +7,7 @@ from django.urls import reverse
 from django_scopes import scopes_disabled
 
 from cookbook.models import Ingredient, Step
+from cookbook.tests.factories import UserFactory
 
 LIST_URL = 'api:step-list'
 DETAIL_URL = 'api:step-detail'
@@ -49,6 +50,38 @@ def test_list_space(recipe_1_s1, u1_s1, u1_s2, space_2):
 
     assert json.loads(u1_s1.get(reverse(LIST_URL)).content)['count'] == 0
     assert json.loads(u1_s2.get(reverse(LIST_URL)).content)['count'] == 2
+
+
+def test_shared_recipe_multiple_users(recipe_1_s1, u1_s1, u2_s1, space_1):
+    with scopes_disabled():
+        recipe_1_s1.private = True
+        recipe_1_s1.save()
+        recipe_1_s1.shared.add(auth.get_user(u2_s1), UserFactory(space=space_1))
+        s = recipe_1_s1.steps.first()
+
+    assert json.loads(u1_s1.get(reverse(LIST_URL)).content)['count'] == 2
+
+    r = u1_s1.get(reverse(DETAIL_URL, args={s.id}))
+    assert r.status_code == 200
+
+    r = u1_s1.patch(
+        reverse(DETAIL_URL, args={s.id}),
+        {'instruction': 'new'},
+        content_type='application/json'
+    )
+    assert r.status_code == 200
+
+
+def test_shared_public_recipe_multiple_users(recipe_1_s1, u1_s1, u2_s1, space_1):
+    with scopes_disabled():
+        recipe_1_s1.shared.add(auth.get_user(u2_s1), UserFactory(space=space_1))
+        s = recipe_1_s1.steps.first()
+
+    assert json.loads(u2_s1.get(reverse(LIST_URL)).content)['count'] == 2
+
+    r = u2_s1.get(reverse(DETAIL_URL, args={s.id}))
+    assert r.status_code == 200
+
 
 @pytest.mark.parametrize("arg", [
     ['a_u', 403],
