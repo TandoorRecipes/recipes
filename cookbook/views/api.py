@@ -1681,7 +1681,7 @@ class IngredientViewSet(LoggingMixin, viewsets.ModelViewSet):
         if unit and re.match(r'^(\d)+$', unit):
             queryset = queryset.filter(unit_id=unit)
 
-        return queryset.select_related('food', 'unit')
+        return queryset.select_related('food', 'unit').distinct()
 
 
 @extend_schema_view(list=extend_schema(parameters=[
@@ -1705,7 +1705,7 @@ class StepViewSet(LoggingMixin, viewsets.ModelViewSet):
             self.queryset = self.queryset.filter(recipe__in=recipes)
         if query is not None:
             self.queryset = self.queryset.filter(Q(name__icontains=query) | Q(recipe__name__icontains=query))
-        return self.queryset.filter(recipe__space=self.request.space)
+        return self.queryset.filter(recipe__space=self.request.space).distinct()
 
 
 class RecipePagination(PageNumberPagination):
@@ -2502,7 +2502,7 @@ class CookLogViewSet(LoggingMixin, viewsets.ModelViewSet):
 
         if self.request.query_params.get('recipe', None):
             self.queryset = self.queryset.filter(recipe=self.request.query_params.get('recipe'))
-        return self.queryset.filter(space=self.request.space)
+        return self.queryset.filter(space=self.request.space).distinct()
 
 
 class ImportLogViewSet(LoggingMixin, viewsets.ModelViewSet):

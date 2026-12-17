@@ -6,6 +6,7 @@ from django.urls import reverse
 from django_scopes import scopes_disabled
 
 from cookbook.models import CookLog
+from cookbook.tests.factories import UserFactory
 
 LIST_URL = 'api:cooklog-list'
 DETAIL_URL = 'api:cooklog-detail'
@@ -41,6 +42,19 @@ def test_list_space(obj_1, obj_2, u1_s1, u1_s2, space_2):
 
     assert json.loads(u1_s1.get(reverse(LIST_URL)).content)['count'] == 1
     assert json.loads(u1_s2.get(reverse(LIST_URL)).content)['count'] == 1
+
+
+def test_list_shared_recipe_multiple_users(obj_1, u1_s1, u2_s1, space_1):
+    with scopes_disabled():
+        recipe = obj_1.recipe
+        recipe.private = True
+        recipe.save()
+        recipe.shared.add(auth.get_user(u2_s1), UserFactory(space=space_1))
+
+    assert json.loads(u1_s1.get(reverse(LIST_URL)).content)['count'] == 1
+
+    r = u1_s1.get(reverse(DETAIL_URL, args={obj_1.id}))
+    assert r.status_code == 200
 
 
 @pytest.mark.parametrize("arg", [
