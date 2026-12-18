@@ -1,6 +1,6 @@
 <template>
-    <v-text-field :label="$t('Shopping_input_placeholder')" density="compact" @keyup.enter="addIngredient()" v-model="ingredientInput" :loading="props.loading" hide-detail
-                  v-if="!useUserPreferenceStore().deviceSettings.shopping_input_autocomplete" s>
+    <v-text-field ref="textInput" :label="$t('Shopping_input_placeholder')" density="compact" @keyup.enter="addIngredient()" v-model="ingredientInput" :loading="props.loading" hide-detail
+                  v-if="!useUserPreferenceStore().deviceSettings.shopping_input_autocomplete">
         <template #append>
             <v-btn
                 density="comfortable"
@@ -20,6 +20,8 @@
         :on-create="createObject"
         create-option
         @select="selectObject"
+        @search-change="(query: string | null) => searchText = query ?? ''"
+        :search-filter="filterOption"
         valueProp="id"
         label="name"
         :delay="300"
@@ -41,6 +43,7 @@ import {useShoppingStore} from "@/stores/ShoppingStore";
 import {ErrorMessageType, useMessageStore} from "@/stores/MessageStore";
 import Multiselect from "@vueform/multiselect";
 import {useUserPreferenceStore} from "@/stores/UserPreferenceStore";
+import {foodMatchesText, splitIngredientInput} from "@/utils/ingredient_input_utils";
 
 const props = defineProps({
     shoppingListRecipe: {type: {} as PropType<ShoppingListRecipe>, required: false},
@@ -52,7 +55,11 @@ const ingredientInput = ref('')
 const ingredientInputIcon = ref('fa-solid fa-plus')
 
 const ingredientModelInput = ref({} as Food)
-const searchQuery = ref('')
+const searchText = ref('')
+
+// known units, required to tell units and foods apart, loaded once an amount is entered
+const units = ref([] as Unit[])
+let unitsRequest: Promise<void> | null = null
 
 const loading = ref(false)
 
@@ -61,7 +68,7 @@ const loading = ref(false)
  */
 function addIngredient(amount: number, unit: Unit | null, food: Food|FoodSimple | null) {
     let sle = {
-        amount: Math.max(amount, 1),
+        amount: amount > 0 ? amount : 1,
         unit: unit,
         food: food,
         shoppingLists: useShoppingStore().shoppingLists.filter(sl => useUserPreferenceStore().deviceSettings.shopping_selected_shopping_lists.includes(sl.id))
@@ -88,6 +95,10 @@ function parseIngredient() {
 
     api.apiIngredientParserPostCreate({ingredientParserRequest: {ingredient: ingredientInput.value}}).then(r => {
         if (r.ingredient) {
+            const unit = r.ingredient.unit
+            if (unit && !units.value.some(u => u.id === unit.id)) {
+                units.value.push(unit)
+            }
             addIngredient(r.ingredient.amount, r.ingredient.unit, r.ingredient.food)
         }
     }).catch(err => {
@@ -110,19 +121,67 @@ function createObject(object: any, select$: Multiselect) {
 function selectObject(foodId: number, food: Food, select$: Multiselect) {
     //ingredientInput.value = food.name
     ingredientModelInput.value = {} as Food
-    addIngredient(1, null, food)
+    keepFocus(select$)
+    // the multiselect clears its search before emitting select but search-change is only emitted afterwards, so this is still the entered text
+    const text = searchText.value
+    // the number is part of the name for foods like "7 Up"
+    const isFoodName = text.trim() !== '' && food.name.toLowerCase().startsWith(text.trim().toLowerCase())
+    const {amount, unit} = splitIngredientInput(text, units.value)
+    if (isFoodName) {
+        addIngredient(1, null, food)
+    } else {
+        addIngredient(amount ?? 1, unit, food)
+    }
     return false
+}
+
+/**
+ * decide if an option is shown for the entered text, ignores amount and unit
+ */
+function filterOption(option: any, query: string) {
+    return option.__CREATE__ || foodMatchesText(option, splitIngredientInput(query, units.value).food)
+}
+
+/**
+ * load all units (once)
+ */
+function loadUnits() {
+    if (!unitsRequest) {
+        unitsRequest = fetchUnits().catch((err: any) => {
+            unitsRequest = null
+            useMessageStore().addError(ErrorMessageType.FETCH_ERROR, err)
+        })
+    }
+    return unitsRequest
+}
+
+async function fetchUnits() {
+    const api = new ApiApi()
+    const loadedUnits = [] as Unit[]
+    let page = 1
+    let hasNext = true
+    while (hasNext) {
+        const r = await api.apiUnitList({page: page++, pageSize: 200})
+        loadedUnits.push(...r.results)
+        hasNext = !!r.next
+    }
+    units.value = loadedUnits
 }
 
 /**
  * performs the API request to search for the selected input
  * @param query input to search for on the API
  */
-function search(query: string) {
+async function search(query: string | null) {
     loading.value = true
     let api = new ApiApi()
 
-    return api.apiFoodList({query: query, page: 1, pageSize: 25}).then(r => {
+    // units are only needed if the text starts with a number or fraction
+    if (/^\s*\p{N}/u.test(query ?? '')) {
+        await loadUnits()
+    }
+
+    return api.apiFoodList({query: splitIngredientInput(query ?? '', units.value).food, page: 1, pageSize: 25}).then(r => {
         return r.results
     }).catch((err: any) => {
         useMessageStore().addError(ErrorMessageType.FETCH_ERROR, err)
