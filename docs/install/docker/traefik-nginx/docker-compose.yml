@@ -19,6 +19,7 @@ services:
       - ./mediafiles:/opt/recipes/mediafiles
     depends_on:
       - db_recipes
+      - meilisearch
     labels: # traefik example labels
       - "traefik.enable=true"
       - "traefik.http.routers.recipes.rule=Host(`recipes.mydomain.com`, `recipes.myotherdomain.com`)"
@@ -28,6 +29,17 @@ services:
       - default
       - traefik
 
+  meilisearch:
+    restart: always
+    image: getmeili/meilisearch:v1.60.2
+    env_file:
+      - ./.env
+    environment:
+      - MEILI_NO_ANALYTICS=true
+    volumes:
+      - ./meilisearch:/meili_data
+    networks:
+      - default
 
 networks:
   default:

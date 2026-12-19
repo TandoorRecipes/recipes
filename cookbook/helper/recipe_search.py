@@ -7,6 +7,7 @@ from django.db.models import F, Q
 from django.db.models.functions import Lower
 from django.utils import translation
 
+from cookbook.helper import meilisearch_helper
 from cookbook.helper.HelperFunctions import str2bool
 from cookbook.helper.permission_helper import get_household_user_ids
 from cookbook.managers import DICTIONARY, TextSearchConfig
@@ -177,12 +178,21 @@ def _load_search_prefs(user):
     return SearchPreference()
 
 
-def _build_text_search_config(string, prefs):
+def _build_text_search_config(string, prefs, space):
     if not string:
         return None
 
     use_postgres = _is_postgres()
     search_type = prefs.search or 'plain'
+    if search_type == SearchPreference.MEILISEARCH:
+        hits = None
+        if meilisearch_helper.enabled():
+            attributes = [meilisearch_helper.FIELD_MAP[f] for f in prefs.meilisearch.values_list('field', flat=True)]
+            hits = meilisearch_helper.search(string, space.id, attributes)
+        if hits is not None:
+            return TextSearchConfig(string=string, search_type=search_type, meili_hits=tuple(hits))
+        # Meilisearch not configured or unreachable: fall back to the database search
+        search_type = SearchPreference.SIMPLE
     unaccent = set(prefs.unaccent.values_list('field', flat=True)) if use_postgres else set()
 
     def with_unaccent(fields):
@@ -226,7 +236,7 @@ class RecipeSearch:
         resolved = _resolve_params(request, params)
         self._prefs = _load_search_prefs(request.user)
         self._params = SearchParams.from_params(resolved)
-        self._text_config = _build_text_search_config(self._params.query, self._prefs)
+        self._text_config = _build_text_search_config(self._params.query, self._prefs, request.space)
 
     def get_queryset(self, queryset):
         params = self._params
@@ -316,10 +326,10 @@ class RecipeSearch:
         # User-specified sort order
         if params.sort_order:
             user_order = params.sort_order if isinstance(params.sort_order, list) else [params.sort_order]
-            # score only works with postgres fulltext/trigram search
-            has_scoring = _is_postgres() and params.query
+            uses_meili = self._text_config is not None and self._text_config.meili_hits is not None
+            has_scoring = (_is_postgres() or uses_meili) and params.query
             order += [s for s in user_order if s not in ('score', '-score') or has_scoring]
-        elif self._text_config and (self._text_config.trigram_fields or self._text_config.fulltext_fields):
+        elif self._text_config and (self._text_config.trigram_fields or self._text_config.fulltext_fields or self._text_config.meili_hits is not None):
             # No user sort, but text search active: rank by relevance then name
             order += ['-score', 'name']
         else:

@@ -25,14 +25,19 @@
             <v-select v-model="searchPreferences.search" :items="searchMethods" :label="$t('Method')"></v-select>
 
             <v-checkbox v-model="searchPreferences.lookup" :label="$t('Fuzzy')" persistent-hint :hint="$t('FuzzySearchHelp')" class="mb-4"></v-checkbox>
-            <v-number-input v-model="searchPreferences.trigramThreshold" :precision="2" :min="0.01" :max="1" :step="0.1" :label="$t('TrigramThreshold')" persistent-hint
-                            :hint="$t('TrigramThresholdHelp')"></v-number-input>
 
-            <v-model-select model="SearchFields" chips multiple v-model="searchPreferences.unaccent" :label="$t('IgnoreAccents')" :hint="$t('IgnoreAccentsHelp')"></v-model-select>
-            <v-model-select model="SearchFields" chips multiple v-model="searchPreferences.icontains" :label="$t('PartialMatch')" :hint="$t('PartialMatchHelp')"></v-model-select>
-            <v-model-select model="SearchFields" chips multiple v-model="searchPreferences.istartswith" :label="$t('StartsWith')" :hint="$t('StartsWithHelp')"></v-model-select>
-            <v-model-select model="SearchFields" chips multiple v-model="searchPreferences.fulltext" :label="$t('Fulltext')" :hint="$t('FulltextHelp')"></v-model-select>
-            <v-model-select model="SearchFields" chips multiple v-model="searchPreferences.trigram" :label="$t('Fuzzy')" :hint="$t('FuzzySearchHelp')"></v-model-select>
+            <v-model-select v-if="searchPreferences.search == 'meilisearch'" model="SearchFields" chips multiple v-model="searchPreferences.meilisearch" :label="$t('MeilisearchFields')"
+                            :hint="$t('MeilisearchFieldsHelp')"></v-model-select>
+            <template v-else>
+                <v-number-input v-model="searchPreferences.trigramThreshold" :precision="2" :min="0.01" :max="1" :step="0.1" :label="$t('TrigramThreshold')" persistent-hint
+                                :hint="$t('TrigramThresholdHelp')"></v-number-input>
+
+                <v-model-select model="SearchFields" chips multiple v-model="searchPreferences.unaccent" :label="$t('IgnoreAccents')" :hint="$t('IgnoreAccentsHelp')"></v-model-select>
+                <v-model-select model="SearchFields" chips multiple v-model="searchPreferences.icontains" :label="$t('PartialMatch')" :hint="$t('PartialMatchHelp')"></v-model-select>
+                <v-model-select model="SearchFields" chips multiple v-model="searchPreferences.istartswith" :label="$t('StartsWith')" :hint="$t('StartsWithHelp')"></v-model-select>
+                <v-model-select model="SearchFields" chips multiple v-model="searchPreferences.fulltext" :label="$t('Fulltext')" :hint="$t('FulltextHelp')"></v-model-select>
+                <v-model-select model="SearchFields" chips multiple v-model="searchPreferences.trigram" :label="$t('Fuzzy')" :hint="$t('FuzzySearchHelp')"></v-model-select>
+            </template>
 
             <v-btn class="mt-3" color="success" @click="updateSearchSettings()" prepend-icon="$save" :loading="loading">
                 {{ $t('Save') }}
@@ -44,19 +49,25 @@
 
 <script setup lang="ts">
 
-import {onMounted, ref} from "vue";
+import {computed, onMounted, ref} from "vue";
 import {ApiApi, SearchFields, SearchPreference} from "@/openapi";
 import {ErrorMessageType, PreparedMessage, useMessageStore} from "@/stores/MessageStore";
 import {useUserPreferenceStore} from "@/stores/UserPreferenceStore.ts";
 import ModelSelect from "@/components/inputs/ModelSelect.vue";
 import VModelSelect from "@/components/inputs/VModelSelect.vue";
 
-const searchMethods = ref([
-    {title: 'Simple', value: 'plain'},
-    {title: 'Phrase', value: 'phrase'},
-    {title: 'Web', value: 'websearch'},
-    {title: 'Raw', value: 'raw'},
-])
+const searchMethods = computed(() => {
+    let methods = [
+        {title: 'Simple', value: 'plain'},
+        {title: 'Phrase', value: 'phrase'},
+        {title: 'Web', value: 'websearch'},
+        {title: 'Raw', value: 'raw'},
+    ]
+    if (useUserPreferenceStore().serverSettings.meilisearch) {
+        methods.push({title: 'Meilisearch', value: 'meilisearch'})
+    }
+    return methods
+})
 
 const loading = ref(false)
 const searchPreferences = ref<undefined | SearchPreference>(undefined)

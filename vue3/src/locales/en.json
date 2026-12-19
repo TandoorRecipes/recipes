@@ -426,6 +426,8 @@
   "Meal_Type_Required": "Meal type is required",
   "Meal_Types": "Meal types",
   "Meat (Beef/Pork)": "Meat (Beef/Pork)",
+  "MeilisearchFields": "Meilisearch fields",
+  "MeilisearchFieldsHelp": "Fields Meilisearch searches. If none are selected, all fields are searched.",
   "Merge": "Merge",
   "MergeAutomateHelp": "Create an automation that replaces future objects of this type with the selected object.",
   "MergeInsteadOfDelete": "Instead of deleting this {type}, you can merge it into another existing {type}.",
