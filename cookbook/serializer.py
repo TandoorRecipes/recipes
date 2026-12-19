@@ -139,16 +139,19 @@ class WritableNestedModelSerializer(WNMS):
         return super().to_internal_value(data)
 
 class ValidateRecipeMixin:
+    # set to True when the object only references the recipe (e.g. logs), so read access is sufficient
+    recipe_read_access = False
+
     def validate_recipe(self, recipe):
         if recipe is not None:
             if isinstance(recipe, dict):
                 recipe_id = recipe.get('id')
                 if recipe_id:
                     recipe_obj = Recipe.objects.filter(id=recipe_id, space=self.context['request'].space).first()
-                    if recipe_obj and not has_recipe_permission(self.context['request'], recipe_obj):
+                    if recipe_obj and not has_recipe_permission(self.context['request'], recipe_obj, read_only=self.recipe_read_access):
                         raise ValidationError('Permission Denied')
             else:
-                if not has_recipe_permission(self.context['request'], recipe):
+                if not has_recipe_permission(self.context['request'], recipe, read_only=self.recipe_read_access):
                     raise ValidationError('Permission Denied')
         return recipe
 
@@ -630,7 +633,7 @@ class UserSpaceSerializer(WritableNestedModelSerializer):
         CACHE_KEY = f'GROUP_CACHE_{instance.user.pk}_{instance.space.pk}'
         cache.delete(CACHE_KEY)
 
-        super().update(instance, validated_data)
+        return super().update(instance, validated_data)
 
     class Meta:
         model = UserSpace
@@ -1673,8 +1676,9 @@ class RecipeBookEntrySerializer(serializers.ModelSerializer):
         return obj
 
     def update(self, instance, validated_data):
-        book = validated_data['book']
-        recipe = validated_data['recipe']
+        # partial updates may only contain one of the fields, check against the resulting values
+        book = validated_data.get('book', instance.book)
+        recipe = validated_data.get('recipe', instance.recipe)
         if not book.get_owner() == self.context['request'].user:
             raise NotFound(detail=None, code=None)
 
@@ -2004,6 +2008,7 @@ class ShareLinkSerializer(SpacedModelSerializer):
 
 
 class CookLogSerializer(serializers.ModelSerializer, ValidateRecipeMixin):
+    recipe_read_access = True
     created_by = UserSerializer(read_only=True)
 
     def create(self, validated_data):
@@ -2018,6 +2023,7 @@ class CookLogSerializer(serializers.ModelSerializer, ValidateRecipeMixin):
 
 
 class ViewLogSerializer(serializers.ModelSerializer, ValidateRecipeMixin):
+    recipe_read_access = True
 
     def create(self, validated_data):
         validated_data['created_by'] = self.context['request'].user

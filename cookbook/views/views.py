@@ -31,7 +31,7 @@ from drf_spectacular.views import SpectacularRedocView, SpectacularSwaggerView
 from cookbook.forms import Recipe, UserCreateForm
 from cookbook.helper.HelperFunctions import str2bool
 from cookbook.helper.permission_helper import CustomIsGuest, GroupRequiredMixin, has_group_permission, share_link_valid, switch_user_active_space, process_invite_token, \
-    create_space_for_user
+    create_space_for_user, get_valid_invite_link
 from cookbook.models import ShareLink, Space
 from cookbook.templatetags.theming_tags import get_theming_values
 from cookbook.version_info import VERSION_INFO
@@ -77,7 +77,7 @@ def search(request):
         if request.user.is_authenticated:
             return HttpResponseRedirect(reverse('view_no_group'))
         else:
-            return HttpResponseRedirect(reverse('account_login') + '?next=' + request.path)
+            return HttpResponseRedirect(settings.SCRIPT_NAME + '/account/login/?next=' + request.path)
 
 
 def no_groups(request):
@@ -94,7 +94,7 @@ def switch_space(request, space_id):
 def no_perm(request):
     if not request.user.is_authenticated:
         messages.add_message(request, messages.ERROR, _('You are not logged in and therefore cannot view this page!'))
-        return HttpResponseRedirect(reverse('account_login') + '?next=' + request.GET.get('next', '/search/'))
+        return HttpResponseRedirect(settings.SCRIPT_NAME + '/account/login/?next=' + request.GET.get('next', '/search/'))
     return render(request, 'no_perm_info.html')
 
 
@@ -300,7 +300,7 @@ def setup(request):
                 request, messages.ERROR,
                 _('The setup page can only be used to create the first user! \
                     If you have forgotten your superuser credentials please consult the django documentation on how to reset passwords.'))
-            return HttpResponseRedirect(reverse('account_login'))
+            return HttpResponseRedirect(settings.SCRIPT_NAME + '/account/login/')
 
         if request.method == 'POST':
             form = UserCreateForm(request.POST)
@@ -340,7 +340,7 @@ def invite_link(request, token):
         if request.user.is_authenticated:
             process_invite_token(request.user, token)
             return HttpResponseRedirect(reverse('index'))
-        else:
+        elif get_valid_invite_link(token):
             request.session['signup_token'] = str(token)
             if settings.SOCIALACCOUNT_ONLY:
                 return HttpResponseRedirect(settings.SCRIPT_NAME + '/account/login/')
