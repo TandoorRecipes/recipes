@@ -1911,17 +1911,29 @@ class ShoppingListEntrySerializer(WritableNestedModelSerializer):
 
         return ShoppingListRecipeSerializer(context=self.context).to_representation(obj.list_recipe)
 
+    def validate_list_recipe(self, list_recipe):
+        request = self.context['request']
+        if list_recipe is None:
+            return list_recipe
+        if (list_recipe.created_by_id not in get_household_user_ids(request.user_space)
+                or (list_recipe.mealplan and not has_meal_plan_permission(request, list_recipe.mealplan))
+                or (list_recipe.recipe and not has_recipe_permission(request, list_recipe.recipe))):
+            raise ValidationError('Permission Denied')
+        return list_recipe
+
     def create(self, validated_data):
         validated_data['space'] = self.context['request'].space
         validated_data['created_by'] = self.context['request'].user
 
-        if 'mealplan_id' in validated_data and MealPlan.objects.filter(id=validated_data['mealplan_id'], space=self.context['request'].space).exists():
-            if existing_slr := ShoppingListRecipe.objects.filter(mealplan_id=validated_data['mealplan_id'], space=self.context['request'].space).first():
-                validated_data['list_recipe'] = existing_slr
-            else:
-                validated_data['list_recipe'] = ShoppingListRecipe.objects.create(mealplan_id=validated_data['mealplan_id'], space=self.context['request'].space,
-                                                                                  created_by=self.context['request'].user)
-            del validated_data['mealplan_id']
+        if mealplan_id := validated_data.pop('mealplan_id', None):
+            request = self.context['request']
+            mealplan = MealPlan.objects.filter(id=mealplan_id, space=request.space).first()
+            if mealplan and has_meal_plan_permission(request, mealplan):
+                household_ids = get_household_user_ids(request.user_space)
+                if existing_slr := ShoppingListRecipe.objects.filter(mealplan=mealplan, space=request.space, created_by__in=household_ids).first():
+                    validated_data['list_recipe'] = existing_slr
+                else:
+                    validated_data['list_recipe'] = ShoppingListRecipe.objects.create(mealplan=mealplan, space=request.space, created_by=request.user)
 
         obj = super().create(validated_data)
 

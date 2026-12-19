@@ -550,7 +550,7 @@
   "Private": "Private",
   "Private_Recipe": "Private Recipe",
   "Private_Recipe_Help": "Private recipes are only shown to you and people they are shared with.",
-  "Private_Recipe_HelpNew": "The contents of private recipes are only shown to you and the people specifically selected. The name of the recipe might stil be displayed in parts of your space. ",
+  "Private_Recipe_HelpNew": "The contents of private recipes are only shown to you and the people specifically selected. The name of the recipe might stil be displayed in parts of your space. Using a private recipe as part of a normal recipe or linking it to a food might reveal its contents.",
   "Profile": "Profile",
   "Properties": "Properties",
   "PropertiesFoodHelp": "Properties can be added to Recipes and Foods. Properties on Foods are automatically calculated based on their amount in the recipe.",

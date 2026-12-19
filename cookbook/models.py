@@ -1123,7 +1123,7 @@ class Recipe(ExportModelOperationsMixin('recipe'), models.Model, PermissionModel
     def __str__(self):
         return self.name
 
-    def get_related_recipes(self, levels=1):
+    def get_related_recipes(self, request, levels=1):
         # recipes for step recipe
         step_recipes = Q(id__in=self.steps.exclude(step_recipe=None).values_list('step_recipe'))
         # recipes for foods
@@ -1136,7 +1136,8 @@ class Recipe(ExportModelOperationsMixin('recipe'), models.Model, PermissionModel
         # for now keeping it at 2 levels max, should be sufficient in 99.9% of scenarios
         sub_step_recipes = Q(id__in=Step.objects.filter(recipe__in=related_recipes.values_list('steps')).exclude(step_recipe=None).values_list('step_recipe'))
         sub_food_recipes = Q(id__in=Food.objects.filter(ingredient__step__recipe__in=related_recipes).exclude(recipe=None).values_list('recipe'))
-        return Recipe.objects.filter(Q(id__in=related_recipes.values_list('id')) | sub_step_recipes | sub_food_recipes)
+        return Recipe.objects.filter(Q(id__in=related_recipes.values_list('id')) | sub_step_recipes | sub_food_recipes).filter(
+                Q(private=False) | (Q(private=True) & (Q(created_by=self.request.user) | Q(shared=self.request.user))))
 
     class Meta:
         indexes = (
