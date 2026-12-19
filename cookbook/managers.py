@@ -3,7 +3,7 @@ from datetime import timedelta
 
 from django.contrib.postgres.search import SearchQuery, SearchRank, SearchVector, TrigramSimilarity
 from django.db import models
-from django.db.models import Avg, Case, Count, F, Max, OuterRef, Q, Subquery, Value, When
+from django.db.models import Avg, Case, Count, F, FloatField, Max, OuterRef, Q, Subquery, Value, When
 from django.db.models.functions import Coalesce
 from django.utils import timezone
 
@@ -36,6 +36,7 @@ class TextSearchConfig:
     trigram_threshold: float = 0.1
     use_postgres: bool = False
     search_query: SearchQuery | None = None
+    meili_hits: tuple[tuple[int, float], ...] | None = None
 
 
 class RecipeQuerySet(models.QuerySet):
@@ -257,6 +258,11 @@ class RecipeQuerySet(models.QuerySet):
     def by_text(self, config):
         if not config or not config.string:
             return self
+
+        if config.meili_hits is not None:
+            return self.filter(pk__in=[pk for pk, score in config.meili_hits]).annotate(
+                score=Case(*[When(pk=pk, then=Value(score)) for pk, score in config.meili_hits], default=Value(0.0), output_field=FloatField())
+            )
 
         filters = (
             [Q(**{f'{f}__icontains': config.string}) for f in config.icontains_fields]
