@@ -3,12 +3,13 @@ from datetime import timedelta
 
 import pytest
 from django.contrib import auth
+from django.core.cache import cache
 from django.urls import reverse
 from django.utils import timezone
 from django_scopes import scopes_disabled
 
-from cookbook.models import ShoppingListEntry, Household, UserSpace, ShoppingList
-from cookbook.tests.factories import ShoppingListEntryFactory
+from cookbook.models import ShoppingListEntry, Household, UserSpace, ShoppingList, ShoppingListRecipe
+from cookbook.tests.factories import ShoppingListEntryFactory, MealPlanFactory, RecipeFactory, FoodFactory
 
 LIST_URL = 'api:shoppinglistentry-list'
 DETAIL_URL = 'api:shoppinglistentry-detail'
@@ -274,3 +275,71 @@ def test_bulk_shopping_lists(u1_s1, space_1, space_2, sle):
     with scopes_disabled():
         assert sle[0].shopping_lists.count() == 0
         assert sle[1].shopping_lists.count() == 0
+
+
+@pytest.fixture
+def foreign_list_recipe(space_1, u1_s1):
+    cache.clear()
+    user = auth.get_user(u1_s1)
+    with scopes_disabled():
+        recipe = RecipeFactory(space=space_1, created_by=user, private=True)
+        mealplan = MealPlanFactory(space=space_1, created_by=user, recipe=recipe)
+        slr = ShoppingListRecipe.objects.create(space=space_1, created_by=user, mealplan=mealplan, recipe=recipe)
+        food = FoodFactory(space=space_1)
+    return slr, mealplan, food
+
+
+@pytest.mark.parametrize('arg', ['u2_s1', 'g1_s1'])
+def test_add_foreign_list_recipe(request, arg, foreign_list_recipe):
+    c = request.getfixturevalue(arg)
+    slr, mealplan, food = foreign_list_recipe
+    r = c.post(reverse(LIST_URL), {'food': {'id': food.id, 'name': food.name}, 'amount': 1, 'list_recipe': slr.id}, content_type='application/json')
+    assert r.status_code == 400
+    with scopes_disabled():
+        assert not ShoppingListEntry.objects.filter(list_recipe=slr).exists()
+
+
+def test_add_foreign_mealplan_id(u2_s1, foreign_list_recipe):
+    slr, mealplan, food = foreign_list_recipe
+    r = u2_s1.post(reverse(LIST_URL), {'food': {'id': food.id, 'name': food.name}, 'amount': 1, 'mealplan_id': mealplan.id}, content_type='application/json')
+    assert r.status_code == 201
+    response = json.loads(r.content)
+    assert response['list_recipe'] is None
+    assert response['list_recipe_data'] is None
+    with scopes_disabled():
+        assert ShoppingListRecipe.objects.filter(mealplan=mealplan).count() == 1
+        assert not ShoppingListEntry.objects.filter(list_recipe=slr).exists()
+
+
+def test_update_foreign_list_recipe(u2_s1, space_1, foreign_list_recipe):
+    slr, mealplan, food = foreign_list_recipe
+    with scopes_disabled():
+        entry = ShoppingListEntryFactory(space=space_1, created_by=auth.get_user(u2_s1))
+    r = u2_s1.patch(reverse(DETAIL_URL, args={entry.id}), {'list_recipe': slr.id}, content_type='application/json')
+    assert r.status_code == 400
+    with scopes_disabled():
+        entry.refresh_from_db()
+        assert entry.list_recipe is None
+
+
+def test_add_household_mealplan(u1_s1, u2_s1, space_1):
+    cache.clear()
+    user = auth.get_user(u1_s1)
+    member = auth.get_user(u2_s1)
+    with scopes_disabled():
+        household = Household.objects.create(name='test', space=space_1)
+        UserSpace.objects.filter(user__in=[user, member], space=space_1).update(household=household)
+        recipe = RecipeFactory(space=space_1, created_by=user, private=False)
+        mealplan = MealPlanFactory(space=space_1, created_by=user, recipe=recipe)
+        slr = ShoppingListRecipe.objects.create(space=space_1, created_by=user, mealplan=mealplan, recipe=recipe)
+        food = FoodFactory(space=space_1)
+
+    r = u2_s1.post(reverse(LIST_URL), {'food': {'id': food.id, 'name': food.name}, 'amount': 1, 'mealplan_id': mealplan.id}, content_type='application/json')
+    assert r.status_code == 201
+    response = json.loads(r.content)
+    assert response['list_recipe'] == slr.id
+    assert response['list_recipe_data']['meal_plan_data']['id'] == mealplan.id
+
+    r = u2_s1.post(reverse(LIST_URL), {'food': {'id': food.id, 'name': food.name}, 'amount': 1, 'list_recipe': slr.id}, content_type='application/json')
+    assert r.status_code == 201
+    assert json.loads(r.content)['list_recipe'] == slr.id

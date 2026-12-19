@@ -552,6 +552,7 @@
   "Private": "Privat",
   "Private_Recipe": "Privates Rezept",
   "Private_Recipe_Help": "Private Rezepte sind nur für dich und Personen mit denen du sie geteilt hast sichtbar.",
+  "Private_Recipe_HelpNew": "Private Rezepte werden nur dir und spezifisch ausgewählten Space Mitgliedern angezeigt. Der Name des Rezepts wird ggf. für andere Sichtbar. Wird ein privates Rezept als Teil eines normalen Rezepts verwendet oder mit einem Lebensmittel verknüpft, werden seine Inhalte möglicherweise angezeigt.",
   "Profile": "Profil",
   "Properties": "Eigenschaften",
   "PropertiesFoodHelp": "Eigenschaften können für Rezepte und Lebensmittel erfasst werden. Eigenschaften von Lebensmitteln werden automatisch entsprechend der im Rezept enthaltenen Menge berechnet.",

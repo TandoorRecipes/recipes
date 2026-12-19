@@ -76,12 +76,6 @@ def is_file_type_allowed(filename, image_only=False):
 
 
 def strip_image_meta(image_object, file_format):
-    MAX_IMAGE_PIXELS = 15_000_000
-
-    image_object = Image.open(image_object)
-    if image_object.width * image_object.height > MAX_IMAGE_PIXELS:
-        return None
-
     if file_format == 'GIF':
         im_io = BytesIO()
         if getattr(image_object, "is_animated", False):
@@ -100,37 +94,36 @@ def strip_image_meta(image_object, file_format):
     return im_io
 
 
-# TODO this whole file needs proper documentation, refactoring, and testing
-# TODO also add env variable to define which images sizes should be compressed
-# filetype argument can not be optional, otherwise this function will treat all images as if they were a jpeg
-# Because it's no longer optional, no reason to return it
-def handle_image(request, image_object, filetype):
+ALLOWED_IMAGE_FORMATS = {'JPEG': '.jpeg', 'PNG': '.png', 'WEBP': '.webp', 'GIF': '.gif'}
+
+
+def handle_image(request, image_object):
+    MAX_IMAGE_PIXELS = 15_000_000
+
     try:
-        Image.open(image_object).verify()
+        image_object.seek(0)
+        probe = Image.open(image_object)
+        file_format = probe.format
+        if probe.width * probe.height > MAX_IMAGE_PIXELS:
+            return None, None
+        probe.verify()
     except Exception:
-        return None
+        return None, None
 
-    file_format = None
-    if filetype == '.jpeg' or filetype == '.jpg':
-        file_format = 'JPEG'
-    elif filetype == '.png':
-        file_format = 'PNG'
-    elif filetype == '.webp':
-        file_format = 'WEBP'
-    elif filetype == '.gif':
-        file_format = 'GIF'
+    if file_format not in ALLOWED_IMAGE_FORMATS:
+        return None, None
 
-    if not file_format:
-        return image_object
+    extension = ALLOWED_IMAGE_FORMATS[file_format]
+    image_object.seek(0)
 
     if (image_object.size / 1000) > 500:  # if larger than 500 kb compress
         if file_format == 'JPEG':
-            return rescale_image_jpeg(image_object)
+            return rescale_image_jpeg(image_object), extension
         elif file_format == 'PNG':
-            return rescale_image_png(image_object)
+            return rescale_image_png(image_object), extension
         elif file_format == 'WEBP':
-            return rescale_image_webp(image_object)
+            return rescale_image_webp(image_object), extension
         elif file_format == 'GIF':
-            return rescale_image_gif(image_object)
+            return rescale_image_gif(image_object), extension
 
-    return strip_image_meta(image_object, file_format)
+    return strip_image_meta(Image.open(image_object), file_format), extension

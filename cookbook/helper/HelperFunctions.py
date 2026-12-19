@@ -24,6 +24,19 @@ def str2bool(v):
         return v.lower() in ("yes", "true", "1")
 
 
+def is_safe_url(url):
+    """
+    check if a given url is an absolute http(s) url (e.g. to prevent javascript: links being rendered as href)
+    """
+    if not url or not isinstance(url, str):
+        return False
+    try:
+        URLValidator(schemes=['http', 'https'])(url.strip())
+        return True
+    except ValidationError:
+        return False
+
+
 def safe_request(method, url, **kwargs):
     """
     use requests-hardened to make external requests SSRF safe

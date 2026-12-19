@@ -339,10 +339,12 @@ class Integration:
         Adds an image to a recipe naming it correctly
         :param recipe: Recipe object
         :param image_file: ByteIO stream containing the image
-        :param filetype: type of file to write bytes to, default to .jpeg if unknown
+        :param filetype: legacy file extension argument; the stored extension is derived from image content
         """
-        recipe.image = File(handle_image(self.request, File(image_file, name='image'), filetype=filetype), name=f'{uuid.uuid4()}_{recipe.pk}{filetype}')
-        recipe.save()
+        img, extension = handle_image(self.request, File(image_file, name='image'))
+        if img is not None:
+            recipe.image = File(img, name=f'{uuid.uuid4()}_{recipe.pk}{extension}')
+            recipe.save()
 
     def get_recipe_from_file(self, file):
         """

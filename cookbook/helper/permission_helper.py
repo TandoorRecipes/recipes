@@ -45,8 +45,9 @@ def has_group_permission(request, groups, no_cache=False):
     :param groups: list or tuple of groups the user should be checked for
     :return: True if user is in allowed groups, false otherwise
     """
-    if not request.user.is_authenticated:
+    if not request.user.is_authenticated or getattr(request, 'space', None) is None:
         return False
+
     groups_allowed = get_allowed_groups(groups)
 
     CACHE_KEY = f'GROUP_CACHE_{request.user.pk}_{request.space.pk}'
@@ -409,7 +410,7 @@ def has_recipe_permission(request, recipe, allow_shared=True):
 def has_meal_plan_permission(request, mealplan):
     household_ids = get_household_user_ids(request.user_space)
 
-    if request.user == mealplan.created_by or mealplan.created_by in household_ids:
+    if request.user == mealplan.created_by or mealplan.created_by_id in household_ids:
         if mealplan.recipe:
             return has_recipe_permission(request, mealplan.recipe)
         else:
