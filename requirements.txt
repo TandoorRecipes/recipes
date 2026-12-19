@@ -52,6 +52,7 @@ thefuzz==0.22.1
 stripe==15.6.1
 frappe-client==0.1.0.dev0
 regex==2026.9.3
+meilisearch==0.43.2
 
 # Development
 pytest== 9.0.3

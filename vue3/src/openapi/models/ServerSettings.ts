@@ -99,6 +99,12 @@ export interface ServerSettings {
     socialaccountOnly: boolean;
     /**
      * 
+     * @type {boolean}
+     * @memberof ServerSettings
+     */
+    meilisearch: boolean;
+    /**
+     * 
      * @type {string}
      * @memberof ServerSettings
      */
@@ -176,6 +182,7 @@ export function instanceOfServerSettings(value: object): value is ServerSettings
     if (!('forceThemeFromSpace' in value) || value['forceThemeFromSpace'] === undefined) return false;
     if (!('enableSignup' in value) || value['enableSignup'] === undefined) return false;
     if (!('socialaccountOnly' in value) || value['socialaccountOnly'] === undefined) return false;
+    if (!('meilisearch' in value) || value['meilisearch'] === undefined) return false;
     return true;
 }
 
@@ -202,6 +209,7 @@ export function ServerSettingsFromJSONTyped(json: any, ignoreDiscriminator: bool
         'forceThemeFromSpace': json['force_theme_from_space'],
         'enableSignup': json['enable_signup'],
         'socialaccountOnly': json['socialaccount_only'],
+        'meilisearch': json['meilisearch'],
         'logoColor32': json['logo_color_32'] == null ? undefined : json['logo_color_32'],
         'logoColor128': json['logo_color_128'] == null ? undefined : json['logo_color_128'],
         'logoColor144': json['logo_color_144'] == null ? undefined : json['logo_color_144'],
@@ -239,6 +247,7 @@ export function ServerSettingsToJSONTyped(value?: ServerSettings | null, ignoreD
         'force_theme_from_space': value['forceThemeFromSpace'],
         'enable_signup': value['enableSignup'],
         'socialaccount_only': value['socialaccountOnly'],
+        'meilisearch': value['meilisearch'],
         'logo_color_32': value['logoColor32'],
         'logo_color_128': value['logoColor128'],
         'logo_color_144': value['logoColor144'],

@@ -91,6 +91,12 @@ export interface PatchedSearchPreference {
     fulltext?: Array<SearchFields> | null;
     /**
      * 
+     * @type {Array<SearchFields>}
+     * @memberof PatchedSearchPreference
+     */
+    meilisearch?: Array<SearchFields> | null;
+    /**
+     * 
      * @type {number}
      * @memberof PatchedSearchPreference
      */
@@ -124,6 +130,7 @@ export function PatchedSearchPreferenceFromJSONTyped(json: any, ignoreDiscrimina
         'istartswith': json['istartswith'] == null ? undefined : ((json['istartswith'] as Array<any>).map(SearchFieldsFromJSON)),
         'trigram': json['trigram'] == null ? undefined : ((json['trigram'] as Array<any>).map(SearchFieldsFromJSON)),
         'fulltext': json['fulltext'] == null ? undefined : ((json['fulltext'] as Array<any>).map(SearchFieldsFromJSON)),
+        'meilisearch': json['meilisearch'] == null ? undefined : ((json['meilisearch'] as Array<any>).map(SearchFieldsFromJSON)),
         'trigramThreshold': json['trigram_threshold'] == null ? undefined : json['trigram_threshold'],
     };
 }
@@ -146,6 +153,7 @@ export function PatchedSearchPreferenceToJSONTyped(value?: Omit<PatchedSearchPre
         'istartswith': value['istartswith'] == null ? undefined : ((value['istartswith'] as Array<any>).map(SearchFieldsToJSON)),
         'trigram': value['trigram'] == null ? undefined : ((value['trigram'] as Array<any>).map(SearchFieldsToJSON)),
         'fulltext': value['fulltext'] == null ? undefined : ((value['fulltext'] as Array<any>).map(SearchFieldsToJSON)),
+        'meilisearch': value['meilisearch'] == null ? undefined : ((value['meilisearch'] as Array<any>).map(SearchFieldsToJSON)),
         'trigram_threshold': value['trigramThreshold'],
     };
 }

@@ -1614,11 +1614,13 @@ class SearchPreference(models.Model, PermissionModelMixin):
     PHRASE = 'phrase'
     WEB = 'websearch'
     RAW = 'raw'
+    MEILISEARCH = 'meilisearch'
     SEARCH_STYLE = (
         (SIMPLE, _('Simple')),
         (PHRASE, _('Phrase')),
         (WEB, _('Web')),
-        (RAW, _('Raw'))
+        (RAW, _('Raw')),
+        (MEILISEARCH, _('Meilisearch')),
     )
 
     user = AutoOneToOneField(User, on_delete=models.CASCADE, primary_key=True)
@@ -1630,6 +1632,7 @@ class SearchPreference(models.Model, PermissionModelMixin):
     istartswith = models.ManyToManyField(SearchFields, related_name="istartswith_fields", blank=True)
     trigram = models.ManyToManyField(SearchFields, related_name="trigram_fields", blank=True)
     fulltext = models.ManyToManyField(SearchFields, related_name="fulltext_fields", blank=True)
+    meilisearch = models.ManyToManyField(SearchFields, related_name="meilisearch_fields", blank=True)
     trigram_threshold = models.DecimalField(default=0.2, decimal_places=2, max_digits=3)
 
 
