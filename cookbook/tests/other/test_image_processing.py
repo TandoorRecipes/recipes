@@ -25,7 +25,7 @@ def test_rescale_image_jpeg_applies_exif_orientation():
 
 
 def test_strip_image_meta_applies_exif_orientation():
-    result = strip_image_meta(oriented_jpeg(), 'JPEG')
+    result = strip_image_meta(Image.open(oriented_jpeg()), 'JPEG')
 
     with Image.open(result) as image:
         assert image.size == (10, 20)
