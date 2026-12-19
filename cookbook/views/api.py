@@ -2733,10 +2733,11 @@ class RecipeUrlImportView(APIView):
             else:
                 try:
                     data_json = json.loads(data)
-                    if '@context' not in data_json:
-                        data_json['@context'] = 'https://schema.org'
-                    if '@type' not in data_json:
-                        data_json['@type'] = 'Recipe'
+                    if isinstance(data_json, dict):
+                        if '@context' not in data_json:
+                            data_json['@context'] = 'https://schema.org'
+                        if '@type' not in data_json:
+                            data_json['@type'] = 'Recipe'
                     data = "<script type='application/ld+json'>" + json.dumps(data_json) + "</script>"
                 except JSONDecodeError:
                     pass
