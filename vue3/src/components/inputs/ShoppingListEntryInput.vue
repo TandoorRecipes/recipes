@@ -1,6 +1,6 @@
 <template>
-    <v-text-field ref="textInput" :label="$t('Shopping_input_placeholder')" density="compact" @keyup.enter="addIngredient()" v-model="ingredientInput" :loading="props.loading" hide-detail
-                  v-if="!useUserPreferenceStore().deviceSettings.shopping_input_autocomplete" s>
+    <v-text-field ref="textInput" :label="$t('Shopping_input_placeholder')" density="compact" @keyup.enter="addIngredient()" v-model="ingredientInput" :loading="props.loading" hide-details
+                  v-if="!useUserPreferenceStore().deviceSettings.shopping_input_autocomplete">
         <template #append>
             <v-btn
                 density="comfortable"
@@ -121,9 +121,9 @@ function createObject(object: any, select$: Multiselect) {
 }
 
 function selectObject(foodId: number, food: Food, select$: Multiselect) {
+    keepFocus(select$)
     //ingredientInput.value = food.name
     ingredientModelInput.value = {} as Food
-    keepFocus(select$)
     addIngredient(1, null, food)
     return false
 }
