@@ -28,7 +28,7 @@ from django.core.files import File
 from django.db import DEFAULT_DB_ALIAS
 from django.db.models import Case, Count, Exists, OuterRef, ProtectedError, Q, Subquery, Value, When, QuerySet
 from django.db.models import Prefetch
-from django.db.models.fields import BooleanField
+from django.db.models.fields import BooleanField, DateField
 from django.db.models.fields.related import ForeignObjectRel
 from django.db.models.functions import Coalesce, Lower
 from django.db.models.signals import post_save
@@ -1509,13 +1509,14 @@ class MealPlanViewSet(LoggingMixin, viewsets.ModelViewSet):
                                         Q(created_by_id__in=get_household_user_ids(self.request.user_space))).filter(
             space=self.request.space).distinct().all()
 
-        from_date = self.request.query_params.get('from_date', timezone.now() - datetime.timedelta(days=90))
-        if from_date is not None:
-            queryset = queryset.filter(to_date__date__gte=from_date)
+        date_field = DateField()
+        today = timezone.localdate()
+        from_date = date_field.to_python(self.request.query_params.get('from_date', today - datetime.timedelta(days=90)))
+        to_date = date_field.to_python(self.request.query_params.get('to_date', today + datetime.timedelta(days=360)))
+        if from_date > to_date:
+            return queryset.none()
 
-        to_date = self.request.query_params.get('to_date', timezone.now() + datetime.timedelta(days=360))
-        if to_date is not None:
-            queryset = queryset.filter(to_date__date__lte=to_date)
+        queryset = queryset.filter(to_date__date__gte=from_date, from_date__date__lte=to_date)
 
         meal_type = self.request.query_params.getlist('meal_type', [])
         if meal_type:
