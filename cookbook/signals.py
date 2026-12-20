@@ -128,6 +128,7 @@ def clear_unit_cache(sender, instance=None, created=False, **kwargs):
 
 
 @receiver(post_save, sender=PropertyType)
+@receiver(post_delete, sender=PropertyType)
 def clear_property_type_cache(sender, instance=None, created=False, **kwargs):
     if instance:
         caches['default'].delete(CacheHelper(instance.space).PROPERTY_TYPE_CACHE_KEY)
