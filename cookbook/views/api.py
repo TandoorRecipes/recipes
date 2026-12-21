@@ -2935,7 +2935,7 @@ class AiImportView(APIView):
                     response = dict()
                     response['recipe'] = recipe
                     response['images'] = []
-                    response['duplicates'] = Recipe.objects.filter(space=request.space, source_url=url.strip()).filter(Q(private=False) | (Q(private=True) & (Q(created_by=self.request.user) | Q(shared=self.request.user)))).values('id', 'name').all()
+                    response['duplicates'] = Recipe.objects.filter(space=request.space, name=recipe['name']).filter(Q(private=False) | (Q(private=True) & (Q(created_by=self.request.user) | Q(shared=self.request.user)))).values('id', 'name').all()
                     return Response(RecipeFromSourceResponseSerializer(context={'request': request}).to_representation(response), status=status.HTTP_200_OK)
             except JSONDecodeError:
                 traceback.print_exc()
