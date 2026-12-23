@@ -18,11 +18,11 @@
 
             <v-spacer></v-spacer>
             <global-search-dialog></global-search-dialog>
-            <v-btn icon="$add" class="d-print-none">
+            <v-btn icon="$add" class="d-print-none" data-tour="nav-add">
                 <v-icon icon="$add" class="fa-fw"></v-icon>
                 <v-menu activator="parent">
                     <v-list>
-                        <v-list-item prepend-icon="$add" :to="{ name: 'ModelEditPage', params: {model: 'recipe'} }">{{ $t('Create Recipe') }}</v-list-item>
+                        <v-list-item prepend-icon="$add" :to="{ name: 'ModelEditPage', params: {model: 'recipe'} }" data-tour="nav-add-create-recipe">{{ $t('Create Recipe') }}</v-list-item>
                         <v-list-item prepend-icon="fa-solid fa-globe" :to="{ name: 'RecipeImportPage', params: {} }">{{ $t('Import Recipe') }}</v-list-item>
                     </v-list>
                 </v-menu>
@@ -130,7 +130,7 @@ import {toVuetifyLocale} from "@/vuetify"
 import VSnackbarQueued from "@/components/display/VSnackbarQueued.vue";
 import {useUserPreferenceStore} from "@/stores/UserPreferenceStore";
 import NavigationDrawerContextMenu from "@/components/display/NavigationDrawerContextMenu.vue";
-import {nextTick, onMounted} from "vue";
+import {nextTick, onMounted, ref} from "vue";
 import {isSpaceAboveLimit} from "@/utils/logic_utils";
 import {useTitle} from "@vueuse/core";
 import HelpDialog from "@/components/dialogs/HelpDialog.vue";
@@ -139,7 +139,6 @@ import {useRouter} from "vue-router";
 import {useI18n} from "vue-i18n";
 import MenuUserInfo from "@/components/display/MenuUserInfo.vue";
 import {AuthenticationCurrentSessionApi} from "@/authapi";
-import {ErrorMessageType, useMessageStore} from "@/stores/MessageStore.ts";
 
 const {lgAndUp} = useDisplay()
 const {t} = useI18n()

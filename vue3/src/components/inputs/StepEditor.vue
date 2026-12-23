@@ -55,8 +55,8 @@
                 </v-col>
             </v-row>
 
-            <v-row class="mt-2" dense>
-                <v-col cols="12">
+            <v-row dense class="mt-2" >
+                <v-col cols="12"  data-tour="recipe-ingredients">
                     <v-label>{{ $t('Ingredients') }}</v-label>
                     <div v-if="!mobile">
                         <vue-draggable v-model="step.ingredients" handle=".drag-handle" :on-sort="sortIngredients" :empty-insert-threshold="25" group="ingredients">
@@ -135,7 +135,7 @@
                     </div>
 
                 </v-col>
-                <v-col cols="12">
+                <v-col cols="12" data-tour="recipe-instructions">
                     <v-label>{{ $t('Instructions') }}</v-label>
                     <v-alert @click="dialogMarkdownEditor = true" class="mt-2 cursor-pointer" min-height="52px" v-if="mobile">
                         <template v-if="step.instruction != '' && step.instruction != null">
