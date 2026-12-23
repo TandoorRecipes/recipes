@@ -1497,6 +1497,11 @@
   dependencies:
     upath "^2.0.1"
 
+"@vuetify/v0@^1.2.3":
+  version "1.5.0"
+  resolved "https://registry.yarnpkg.com/@vuetify/v0/-/v0-1.5.0.tgz#7aee2fc9316f4c7c995ac8745fb9783890ea7682"
+  integrity sha512-GVlMN06S42THo1Uf++0RTo7kpQ1CL2eUzBg2KlxItrVcU9wiRTgEFNVm6gxYYmBJd47ZoVsPsjTy98hLVkWDAw==
+
 "@vueuse/core@^15.0.0":
   version "15.0.0"
   resolved "https://registry.yarnpkg.com/@vueuse/core/-/core-15.0.0.tgz#d4ca881cbee5ba653bda1a388ce441e8eed4e61d"
@@ -3646,10 +3651,12 @@ vuedraggable@^4.1.0:
   dependencies:
     sortablejs "1.14.0"
 
-vuetify@^3.13.8:
-  version "3.13.8"
-  resolved "https://registry.yarnpkg.com/vuetify/-/vuetify-3.13.8.tgz#9a414632fbef1062ef112d7c2a959790c7d35365"
-  integrity sha512-Q/I4zVmkWBlTmy2oHEPvhfBQP/NQZBuXS1jaVhz0MzDUDNXnZN81EbnLcjJAgNrCb+tERgtozAm61lu4ux/g+w==
+vuetify@^4.4.1:
+  version "4.4.1"
+  resolved "https://registry.yarnpkg.com/vuetify/-/vuetify-4.4.1.tgz#96a65055ddc384bc72fae3bee6f9a4572c6e3d15"
+  integrity sha512-V0Gx0oS1hs8vCGYZUzAVyc/nvWHBpAQ+J5EOENqjCjlYGlSOIkLj9evfvgusLDzxcQi13imjwIYOOZSqFvaRNA==
+  dependencies:
+    "@vuetify/v0" "^1.2.3"
 
 w3c-xmlserializer@^6.0.0:
   version "6.0.0"
