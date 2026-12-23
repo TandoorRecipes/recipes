@@ -7,11 +7,8 @@ from allauth.account.adapter import DefaultAccountAdapter
 from django.conf import settings
 from django.contrib import messages
 from django.core.cache import caches
-from django.utils import timezone
-from django_scopes import scopes_disabled
 
-from cookbook.helper.permission_helper import create_space_for_user, process_invite_token
-from cookbook.models import InviteLink
+from cookbook.helper.permission_helper import create_space_for_user, get_valid_invite_link, process_invite_token
 
 logger = logging.getLogger(__name__)
 
@@ -22,9 +19,8 @@ class AllAuthCustomAdapter(DefaultAccountAdapter):
         """
         Whether to allow sign-ups.
         """
-        if 'signup_token' in request.session:
-            if InviteLink.objects.filter(valid_until__gte=timezone.now().date(), used_by=None, uuid=request.session['signup_token']).first():
-                return True
+        if 'signup_token' in request.session and get_valid_invite_link(request.session['signup_token']):
+            return True
 
         if not settings.ENABLE_SIGNUP:
             return False
