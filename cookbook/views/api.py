@@ -1910,9 +1910,10 @@ class RecipeViewSet(LoggingMixin, viewsets.ModelViewSet, DeleteRelationMixing):
             raise PermissionDenied(detail='Not available in demo', code=None)
         obj = self.get_object()
 
-        ingredients = Ingredient.objects.filter(id__in=request.data.get('ingredients', None)).filter(
+        ingredients = request.data.get('ingredients') or []
+        ingredients = list(Ingredient.objects.filter(id__in=ingredients, space=request.space).filter(
             Q(step__recipe__private=False) | (
-                        Q(step__recipe__private=True) & (Q(step__recipe__created_by=self.request.user) | Q(step__recipe__shared=self.request.user)))).values_list('id', flat=True)
+                        Q(step__recipe__private=True) & (Q(step__recipe__created_by=self.request.user) | Q(step__recipe__shared=self.request.user)))).distinct().values_list('id', flat=True))
 
         servings = request.data.get('servings', None)
         list_recipe = request.data.get('list_recipe', None)
