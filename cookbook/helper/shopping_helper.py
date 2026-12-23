@@ -91,13 +91,13 @@ class RecipeShoppingEditor():
     def get_recipe_ingredients(self, id, exclude_onhand=False):
         if exclude_onhand:
             queryset = Ingredient.objects.filter(step__recipe__id=id, food__ignore_shopping=False, space=self.space).filter(
-                Q(step__recipeprivate=False) | (Q(step__recipeprivate=True) & (Q(step__recipecreated_by=self.request.user) | Q(step__recipeshared=self.request.user))))
+                Q(step__recipe__private=False) | (Q(step__recipe__private=True) & (Q(step__recipe__created_by=self.request.user) | Q(step__recipe__shared=self.request.user))))
             owner_user_space = self.created_by.userspace_set.filter(space=self.space).first()
             queryset = queryset.exclude(food__onhand_users__id__in=get_household_user_ids(owner_user_space))
             return queryset
         else:
             return Ingredient.objects.filter(step__recipe__id=id, food__ignore_shopping=False, space=self.space).filter(
-                Q(step__recipeprivate=False) | (Q(step__recipeprivate=True) & (Q(step__recipecreated_by=self.request.user) | Q(step__recipeshared=self.request.user))))
+                Q(step__recipe__private=False) | (Q(step__recipe__private=True) & (Q(step__recipe__created_by=self.request.user) | Q(step__recipe__shared=self.request.user))))
 
     @property
     def _include_related(self):
