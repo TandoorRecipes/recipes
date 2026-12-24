@@ -126,3 +126,21 @@ def test_food_property(space_1, space_2, u1_s1):
         property_values = FoodPropertyHelper(space_1).calculate_recipe_properties(recipe_2)
 
         assert property_fat.id not in property_values
+
+
+def test_deleted_property_type_not_calculated(space_1, u1_s1):
+    with scopes_disabled():
+        property_fat = PropertyType.objects.create(name='property_fat', space=space_1)
+        property_fiber = PropertyType.objects.create(name='property_fiber', space=space_1)
+        recipe = Recipe.objects.create(name='recipe_1', waiting_time=0, working_time=0, space=space_1, created_by=auth.get_user(u1_s1))
+
+        property_values = FoodPropertyHelper(space_1).calculate_recipe_properties(recipe)
+        assert property_fat.id in property_values
+        assert property_fiber.id in property_values
+
+        property_fiber_id = property_fiber.id
+        property_fiber.delete()
+
+        property_values = FoodPropertyHelper(space_1).calculate_recipe_properties(recipe)
+        assert property_fat.id in property_values
+        assert property_fiber_id not in property_values
