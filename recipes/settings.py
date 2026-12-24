@@ -17,8 +17,10 @@ import re
 import socket
 import sys
 import traceback
+from urllib.parse import urlparse
 
 from django.contrib import messages
+from django.core.exceptions import ImproperlyConfigured
 from django.utils.translation import gettext_lazy as _
 from dotenv import load_dotenv
 
@@ -35,6 +37,24 @@ def extract_comma_list(env_key, default=None):
             return [default]
         else:
             return []
+
+
+def parse_host_port_list(entries):
+    """
+    parse `host` or `host:port` entries into a set of (hostname, port) tuples, port is None if the entry has none
+    uses urlparse like requests does, so hostnames are lowercased and IPv6 hosts are written as [::1] or [::1]:port
+    """
+    hosts = set()
+    for entry in filter(None, entries):
+        parsed = urlparse(f'//{entry}')
+        try:
+            port = parsed.port
+        except ValueError as e:
+            raise ImproperlyConfigured(f'invalid port in host entry {entry!r}') from e
+        if not parsed.hostname or parsed.netloc != entry or parsed.username is not None:
+            raise ImproperlyConfigured(f'invalid host entry {entry!r}, expected host or host:port')
+        hosts.add((parsed.hostname, port))
+    return frozenset(hosts)
 
 
 # Application definition
@@ -753,6 +773,8 @@ EMAIL_USE_TLS = extract_bool('EMAIL_USE_TLS', False)
 EMAIL_USE_SSL = extract_bool('EMAIL_USE_SSL', False)
 DEFAULT_FROM_EMAIL = os.getenv('DEFAULT_FROM_EMAIL', 'webmaster@localhost')
 ACCOUNT_EMAIL_SUBJECT_PREFIX = os.getenv('ACCOUNT_EMAIL_SUBJECT_PREFIX', '[Tandoor Recipes] ')  # allauth sender prefix
+
+DANGEROUS_ALLOWED_LOCAL_NETWORK_HOSTS = parse_host_port_list(extract_comma_list('DANGEROUS_ALLOWED_LOCAL_NETWORK_HOSTS'))
 
 DISABLE_EXTERNAL_CONNECTORS = extract_bool('DISABLE_EXTERNAL_CONNECTORS', False)
 EXTERNAL_CONNECTORS_QUEUE_SIZE = int(os.getenv('EXTERNAL_CONNECTORS_QUEUE_SIZE', 100))
