@@ -1,4 +1,6 @@
 {% load django_vite %}
+{% load static %}
+{% get_static_prefix as static_prefix %}
 
 {% load i18n %}
 {% get_current_language as LANGUAGE_CODE %}
@@ -59,7 +61,10 @@
 <script type="application/javascript">
     window.addEventListener("load", () => {
         if ("serviceWorker" in navigator) {
-            navigator.serviceWorker.register("{% url 'service_worker' %}", {scope: document.baseURI}).then(function (reg) {
+            const worker = new URL("{% url 'service_worker' %}", document.baseURI);
+            const assets = new URL("{{ static_prefix|escapejs }}vue3/", document.baseURI);
+            worker.searchParams.set("assets", assets.href);
+            navigator.serviceWorker.register(worker.href, {scope: document.baseURI}).then(function (reg) {
             }).catch(function (err) {
                 console.warn('Error whilst registering service worker', err);
             });
