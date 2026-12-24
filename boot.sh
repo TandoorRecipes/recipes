@@ -88,6 +88,11 @@ echo "Migrating database"
 
 python manage.py migrate
 
+if [ -n "${MEILISEARCH_URL}" ]; then
+    echo "Building Meilisearch index if missing"
+    python manage.py meilisearch_reindex --if-missing || display_warning "Meilisearch index could not be built, search falls back to the database until it is.\nRestart the container or run 'python manage.py meilisearch_reindex' once Meilisearch is reachable."
+fi
+
 if [ "${PLUGINS_BUILD}" -eq 1 ]; then
     echo "Running yarn build at startup because PLUGINS_BUILD is enabled"
     python plugin.py
