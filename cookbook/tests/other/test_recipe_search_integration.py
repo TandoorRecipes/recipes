@@ -84,6 +84,18 @@ class TestHTTPRatingFilter:
         assert r2.id not in ids
 
 
+class TestHTTPSortOrder:
+
+    @pytest.mark.parametrize('key', ['times_cooked', 'favorite'])
+    def test_sort_times_cooked(self, key, with_timescooked, u1_s1):
+        """Only the current user's cook logs count, even when another user cooked r3."""
+        s = with_timescooked
+        desc = u1_s1.get(reverse(LIST_URL), {'sort_order': f'-{key}'})
+        asc = u1_s1.get(reverse(LIST_URL), {'sort_order': key})
+        assert [r['id'] for r in desc.json()['results']][:2] == [s.r1.id, s.r2.id]
+        assert [r['id'] for r in asc.json()['results']][-2:] == [s.r2.id, s.r1.id]
+
+
 class TestHTTPTextSearch:
 
     def test_query_via_api(self, u1_s1, space_1):
