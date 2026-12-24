@@ -31,6 +31,7 @@
 
 <script setup lang="ts">
 
+import {mavonEditor as MavonEditor} from "mavon-editor";
 import {Ingredient, Step} from "@/openapi";
 import IngredientString from "@/components/display/IngredientString.vue";
 import {computed, nextTick, onMounted, useTemplateRef} from "vue";

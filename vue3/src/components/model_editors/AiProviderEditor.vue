@@ -45,7 +45,6 @@ import {AiProvider} from "@/openapi";
 import ModelEditorBase from "@/components/model_editors/ModelEditorBase.vue";
 import {useModelEditorFunctions} from "@/composables/useModelEditorFunctions";
 import {useUserPreferenceStore} from "@/stores/UserPreferenceStore.ts";
-import editor from "mavon-editor";
 
 
 const props = defineProps({
