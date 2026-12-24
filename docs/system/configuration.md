@@ -352,6 +352,18 @@ SOCIAL_DEFAULT_ACCESS = 1
 SOCIAL_DEFAULT_GROUP=guest
 ```
 
+#### Default Space Only
+
+> default `0` (disabled) - options `0`, `1`
+
+Only has an effect together with `SOCIAL_DEFAULT_ACCESS`. When enabled, new social login users join the first existing space as their active space
+and no personal space is created for them, so everyone lands directly in the shared space. If no space exists yet (e.g. the very first login), a personal
+space is created as usual.
+
+```
+SOCIAL_DEFAULT_SPACE_ONLY=0
+```
+
 #### Enable Signup
 
 > default `0` - options `0`, `1`
