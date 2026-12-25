@@ -15,6 +15,7 @@
         :hide-details="props.hideDetails"
         :density="props.density"
         :clearable="props.clearable"
+        :clear-on-select="props.clearOnSelect"
         :disabled="props.disabled"
         :chips="props.chips"
         :closable-chips="props.chips"
@@ -144,6 +145,7 @@ const props = defineProps({
     hideDetails: {type: Boolean, default: false},
     density: {type: String as PropType<Density | undefined>},
     clearable: {type: Boolean, default: false},
+    clearOnSelect: {type: Boolean, default: false},
     disabled: {type: Boolean, default: false},
     returnObject: {type: Boolean, default: true},
     chips: {type: Boolean, default: false},

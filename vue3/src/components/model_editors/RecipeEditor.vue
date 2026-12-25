@@ -46,7 +46,7 @@
                             </v-col>
                         </v-row>
 
-                        <v-model-select multiple chips v-model="editingObj.keywords" model="Keyword" create></v-model-select>
+                        <v-model-select multiple chips v-model="editingObj.keywords" model="Keyword" create clear-on-select></v-model-select>
                         <v-row dense>
                             <v-col cols="12" md="6">
                                 <v-number-input :label="$t('WaitingTime')" v-model="editingObj.waitingTime" :step="5"></v-number-input>
