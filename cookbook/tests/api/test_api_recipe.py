@@ -1,15 +1,34 @@
 import json
+from io import BytesIO
 
 import pytest
 from django.contrib import auth
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test.client import BOUNDARY, MULTIPART_CONTENT, encode_multipart
 from django.urls import reverse
 from django_scopes import scopes_disabled
+from PIL import Image
 
 from cookbook.models import Food, Recipe, ShareLink, Unit, Keyword
 from cookbook.tests.conftest import get_random_json_recipe, validate_recipe
 
 LIST_URL = 'api:recipe-list'
 DETAIL_URL = 'api:recipe-detail'
+
+
+def create_test_image(file_format):
+    image = Image.new('RGB', (1, 1), color='red')
+    image_file = BytesIO()
+    image.save(image_file, format=file_format)
+    return image_file.getvalue()
+
+
+def upload_recipe_image(client, recipe, filename, content, content_type):
+    return client.put(
+        reverse('api:recipe-image', args=[recipe.pk]),
+        encode_multipart(BOUNDARY, {'image': SimpleUploadedFile(filename, content, content_type=content_type)}),
+        content_type=MULTIPART_CONTENT,
+    )
 
 
 # TODO need to add extensive tests against recipe search to go through all of the combinations of parameters
@@ -108,6 +127,36 @@ def test_share_permission(recipe_1_s1, ext_recipe_1_s1, u1_s1, u1_s2, u2_s1, a_u
     assert u2_s1.get(reverse('api_get_recipe_file', args=[recipe_1_s1.pk])).status_code == 200
     assert u2_s1.get(reverse('api_get_external_file_link', args=[ext_recipe_1_s1.pk])).status_code == 200
     assert u2_s1.get(reverse('api_share_link', args=[recipe_1_s1.pk])).status_code == 200
+
+
+def test_recipe_image_content_type_cannot_set_html_extension(recipe_1_s1, u1_s1):
+    image = create_test_image('GIF') + b'<html><script>window.pwned = true</script></html>'
+    response = upload_recipe_image(u1_s1, recipe_1_s1, 'image.gif', image, 'text/html')
+
+    assert response.status_code == 200
+    with scopes_disabled():
+        recipe_1_s1.refresh_from_db()
+        assert recipe_1_s1.image.name.endswith('.gif')
+        with recipe_1_s1.image.open('rb') as stored_image:
+            assert b'<html>' not in stored_image.read()
+
+
+def test_recipe_image_rejects_non_image(recipe_1_s1, u1_s1):
+    response = upload_recipe_image(u1_s1, recipe_1_s1, 'image.gif', b'<html><script>alert(1)</script></html>', 'text/html')
+
+    assert response.status_code == 400
+    with scopes_disabled():
+        recipe_1_s1.refresh_from_db()
+        assert not recipe_1_s1.image
+
+
+def test_recipe_image_extension_comes_from_image_content(recipe_1_s1, u1_s1):
+    response = upload_recipe_image(u1_s1, recipe_1_s1, 'image.jpg', create_test_image('PNG'), 'image/jpeg')
+
+    assert response.status_code == 200
+    with scopes_disabled():
+        recipe_1_s1.refresh_from_db()
+        assert recipe_1_s1.image.name.endswith('.png')
 
 
 def test_share_permission_invalid(recipe_1_s1, u1_s2):
@@ -331,8 +380,12 @@ def test_private_recipe_nested_permission(u1_s1, u2_s1, space_1, space_2, recipe
         normal_ingredient_id = recipe_1_s1.steps.first().ingredients.first().id
         space2_ingredient_id = recipe_1_s2.steps.first().ingredients.first().id
 
+    # steps from other spaces are silently dropped instead of rejected
     r = u1_s1.patch(reverse(DETAIL_URL, args={recipe_1_s1.id}), {'steps': [{'id': space2_step_id, 'name': 'space2_step_id', 'ingredients': []}, ]}, content_type='application/json')
-    assert r.status_code == 400
+    assert r.status_code == 200
+    with scopes_disabled():
+        assert not recipe_1_s1.steps.filter(id=space2_step_id).exists()
+        assert recipe_1_s2.steps.get(id=space2_step_id).name != 'space2_step_id'
 
     r = u1_s1.patch(reverse(DETAIL_URL, args={recipe_1_s1.id}), {'steps': [{'id': private_step_id, 'name': 'private_step_id', 'ingredients': []}, ]},
                     content_type='application/json')
@@ -344,7 +397,10 @@ def test_private_recipe_nested_permission(u1_s1, u2_s1, space_1, space_2, recipe
     r = u1_s1.patch(reverse(DETAIL_URL, args={recipe_1_s1.id}),
                     {'steps': [{'id': normal_step_id, 'name': 'normal_step_id', 'ingredients': [{'id': space2_ingredient_id, 'note': 'space2_ingredient_id'}]}, ]},
                     content_type='application/json')
-    assert r.status_code == 400
+    assert r.status_code == 200
+    with scopes_disabled():
+        assert not recipe_1_s1.steps.filter(ingredients__id=space2_ingredient_id).exists()
+        assert recipe_1_s2.steps.get(id=space2_step_id).ingredients.get(id=space2_ingredient_id).note != 'space2_ingredient_id'
 
     r = u1_s1.patch(reverse(DETAIL_URL, args={recipe_1_s1.id}),
                     {'steps': [{'id': normal_step_id, 'name': 'normal_step_id', 'ingredients': [{'id': private_ingredient_id, 'note': 'private_ingredient_id'}]}, ]},

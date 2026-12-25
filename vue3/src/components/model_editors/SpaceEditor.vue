@@ -90,7 +90,6 @@ import {useModelEditorFunctions} from "@/composables/useModelEditorFunctions";
 import UserFileField from "@/components/inputs/UserFileField.vue";
 import ModelSelect from "@/components/inputs/ModelSelect.vue";
 import {useUserPreferenceStore} from "@/stores/UserPreferenceStore.ts";
-import editor from "mavon-editor";
 import SpaceLimitsInfo from "@/components/display/SpaceLimitsInfo.vue";
 import VModelSelect from "@/components/inputs/VModelSelect.vue";
 

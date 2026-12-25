@@ -45,8 +45,9 @@ def has_group_permission(request, groups, no_cache=False):
     :param groups: list or tuple of groups the user should be checked for
     :return: True if user is in allowed groups, false otherwise
     """
-    if not request.user.is_authenticated:
+    if not request.user.is_authenticated or getattr(request, 'space', None) is None:
         return False
+
     groups_allowed = get_allowed_groups(groups)
 
     CACHE_KEY = f'GROUP_CACHE_{request.user.pk}_{request.space.pk}'
@@ -214,7 +215,7 @@ class GroupRequiredMixin(object):
         if not has_group_permission(request, self.groups_required):
             if not request.user.is_authenticated:
                 messages.add_message(request, messages.ERROR, _('You are not logged in and therefore cannot view this page!'))
-                return HttpResponseRedirect(reverse_lazy('account_login') + '?next=' + request.path)
+                return HttpResponseRedirect(settings.SCRIPT_NAME + '/account/login/?next=' + request.path)
             else:
                 messages.add_message(request, messages.ERROR, _('You do not have the required permissions to view this page!'))
                 return HttpResponseRedirect(reverse_lazy('index'))
@@ -235,7 +236,7 @@ class OwnerRequiredMixin(object):
         if not request.user.is_authenticated:
             messages.add_message(request, messages.ERROR,
                                  _('You are not logged in and therefore cannot view this page!'))
-            return HttpResponseRedirect(reverse_lazy('account_login') + '?next=' + request.path)
+            return HttpResponseRedirect(settings.SCRIPT_NAME + '/account/login/?next=' + request.path)
         else:
             if not is_object_owner(request.user, self.get_object()):
                 messages.add_message(request, messages.ERROR,
@@ -383,12 +384,14 @@ class CustomIsShare(permissions.BasePermission):
         return False
 
 
-def has_recipe_permission(request, recipe, allow_shared=True):
+def has_recipe_permission(request, recipe, allow_shared=True, read_only=False):
     """
     Custom permission class for recipe api endpoint
     :param request request that holds context data (especially space and share parameter)
     :param recipe to check permission for
     :param allow_shared if True, share links are allowed, default True
+    :param read_only if True, only read access to the recipe is required, regardless of the request method
+           (e.g. for objects like logs that reference a recipe without modifying it), default False
     """
     share = request.query_params.get('share', None)
     if share and request.method in SAFE_METHODS and allow_shared:
@@ -402,14 +405,14 @@ def has_recipe_permission(request, recipe, allow_shared=True):
     if recipe.private:
         return ((recipe.created_by == request.user) or (request.user in recipe.shared.all())) and recipe.space == request.space
     else:
-        return ((has_group_permission(request, ['guest']) and request.method in SAFE_METHODS)
+        return ((has_group_permission(request, ['guest']) and (read_only or request.method in SAFE_METHODS))
                 or has_group_permission(request, ['user'])) and recipe.space == request.space
 
 
 def has_meal_plan_permission(request, mealplan):
     household_ids = get_household_user_ids(request.user_space)
 
-    if request.user == mealplan.created_by or mealplan.created_by in household_ids:
+    if request.user == mealplan.created_by or mealplan.created_by_id in household_ids:
         if mealplan.recipe:
             return has_recipe_permission(request, mealplan.recipe)
         else:
@@ -603,6 +606,16 @@ def create_space_for_user(user, name=None):
         return user_space
 
 
+def get_valid_invite_link(token):
+    """
+    return the invite link for the given token if it is still usable (not expired and not used), else None
+    invites point to a space the user is not (yet) part of, so the lookup always runs unscoped
+    :param token: invite link uuid
+    """
+    with scopes_disabled():
+        return InviteLink.objects.filter(valid_until__gte=timezone.now().date(), used_by=None, uuid=token).first()
+
+
 def process_invite_token(user, token):
     """
     given a user and a token, process the invite link and create the appropriate user space
@@ -610,7 +623,7 @@ def process_invite_token(user, token):
     :param token:
     :return:
     """
-    if link := InviteLink.objects.filter(valid_until__gte=timezone.now().date(), used_by=None, uuid=token).first():
+    if link := get_valid_invite_link(token):
         if user.is_authenticated:
             if not user.userspace_set.filter(space=link.space).exists():
                 if not link.reusable:

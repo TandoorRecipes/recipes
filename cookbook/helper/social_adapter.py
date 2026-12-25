@@ -6,11 +6,9 @@ from datetime import timedelta
 from allauth.socialaccount.adapter import DefaultSocialAccountAdapter
 from django.conf import settings
 from django.utils import timezone
-from django_scopes import scopes_disabled
 
 from cookbook.helper.default_access import ensure_default_access
-from cookbook.helper.permission_helper import create_space_for_user, process_invite_token
-from cookbook.models import InviteLink
+from cookbook.helper.permission_helper import create_space_for_user, get_valid_invite_link, process_invite_token
 
 _ERROR_FILE = os.path.join(settings.MEDIA_ROOT, '.social_login_errors.json')
 _MAX_ERRORS = 50
@@ -55,10 +53,8 @@ class TandoorSocialAccountAdapter(DefaultSocialAccountAdapter):
         """
         Whether to allow sign-ups.
         """
-        if 'signup_token' in request.session:
-            with scopes_disabled():
-                if InviteLink.objects.filter(valid_until__gte=timezone.now().date(), used_by=None, uuid=request.session['signup_token']).first():
-                    return True
+        if 'signup_token' in request.session and get_valid_invite_link(request.session['signup_token']):
+            return True
 
         # Trusted external signup can join a shared space even when public signup is closed.
         if settings.SOCIAL_DEFAULT_ACCESS:

@@ -5,7 +5,6 @@ import {createPinia} from 'pinia'
 import App from './Tandoor.vue'
 
 import vuetify from "@/vuetify";
-import mavonEditor from 'mavon-editor'
 import 'mavon-editor/dist/css/index.css'
 import 'vite/modulepreload-polyfill';
 import {createRulesPlugin} from 'vuetify/labs/rules'
@@ -100,6 +99,5 @@ app.use(vuetify)
 app.use(createRulesPlugin({ /* options */}, vuetify.locale))
 app.use(router)
 app.use(i18n)
-app.use(mavonEditor) // TODO only use on pages that need it
 
 app.mount('#app')

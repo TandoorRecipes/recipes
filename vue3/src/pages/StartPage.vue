@@ -33,6 +33,11 @@
                 </v-card>
             </v-card-text>
         </v-card>
+        <v-row v-if="useUserPreferenceStore().userSettings.user.username == 'vabene1111'">
+            <v-col>
+                <product-tour-card></product-tour-card>
+            </v-col>
+        </v-row>
         <template v-if="totalRecipes > 0">
             <horizontal-recipe-scroller :skeletons="4" mode="recent" v-if="totalRecipes > 10"></horizontal-recipe-scroller>
             <horizontal-recipe-scroller :skeletons="4" mode="new" v-if="totalRecipes > 10"></horizontal-recipe-scroller>
@@ -63,6 +68,7 @@ import HorizontalMealPlanWindow from "@/components/display/HorizontalMealPlanWin
 import SearchPage from "@/pages/SearchPage.vue";
 import {useUserPreferenceStore} from "@/stores/UserPreferenceStore";
 import {useRouter} from "vue-router";
+import ProductTourCard from "@/components/display/ProductTourCard.vue";
 
 const totalRecipes = ref(-1)
 

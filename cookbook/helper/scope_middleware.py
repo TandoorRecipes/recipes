@@ -23,11 +23,6 @@ class ScopeMiddleware:
     def __call__(self, request):
         prefix = settings.SCRIPT_NAME or ''
 
-        # need to disable scopes for writing requests into userpref and enable for loading ?
-        if request.path.startswith(prefix + '/api/user-preference/'):
-            with scopes_disabled():
-                return self.get_response(request)
-
         # Disable scopes for recipe detail requests with share link
         # This allows users from different spaces to access shared recipes
         # Security is maintained by CustomRecipePermission which validates the share link
