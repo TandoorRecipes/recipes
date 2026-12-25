@@ -14,7 +14,7 @@
         <v-card-text class="pa-0">
             <v-tabs v-model="tab" :disabled="loading || fileApiLoading" grow>
                 <v-tab value="recipe">{{ $t('Recipe') }}</v-tab>
-                <v-tab value="steps">{{ $t('Steps') }}</v-tab>
+                <v-tab value="steps" data-tour="recipe-steps">{{ $t('Steps') }}</v-tab>
                 <v-tab value="properties" :disabled="!isUpdate()">{{ $t('Properties') }}</v-tab>
                 <v-tab value="settings" :disabled="!isUpdate()">{{ $t('Miscellaneous') }}</v-tab>
             </v-tabs>
@@ -24,7 +24,7 @@
                 <v-tabs-window-item value="recipe">
 
                     <v-form :disabled="loading || fileApiLoading">
-                        <v-text-field :label="$t('Name') + '*'" v-model="editingObj.name"></v-text-field>
+                        <v-text-field :label="$t('Name') + '*'" v-model="editingObj.name" data-tour="recipe-name"></v-text-field>
                         <v-textarea :label="$t('Description')" v-model="editingObj.description" clearable counter="512" maxlength="512" rows="2" auto-grow></v-textarea>
 
                         <v-row>
@@ -139,7 +139,7 @@
                                     v-model="editingObj.showIngredientOverview"></v-checkbox>
 
                         <v-text-field :label="$t('Imported_From')" v-model="editingObj.sourceUrl"></v-text-field>
-                        <v-checkbox :label="$t('Private_Recipe')" persistent-hint :hint="$t('Private_Recipe_Help')" v-model="editingObj._private"></v-checkbox>
+                        <v-checkbox :label="$t('Private_Recipe')" persistent-hint :hint="$t('Private_Recipe_HelpNew')" v-model="editingObj._private"></v-checkbox>
                         <v-model-select chips multiple model="User" :label="$t('Share')" persistent-hint v-model="editingObj.shared"
                                         append-to-body v-if="editingObj._private"></v-model-select>
 

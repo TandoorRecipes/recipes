@@ -1,0 +1,41 @@
+.driver-popover.tandoor-tour {
+    background-color: rgb(var(--v-theme-surface));
+    color: rgb(var(--v-theme-on-surface));
+}
+
+.driver-popover.tandoor-tour .driver-popover-title,
+.driver-popover.tandoor-tour .driver-popover-description {
+    color: rgb(var(--v-theme-on-surface));
+}
+
+.driver-popover.tandoor-tour .driver-popover-arrow-side-left {
+    border-left-color: rgb(var(--v-theme-surface));
+}
+
+.driver-popover.tandoor-tour .driver-popover-arrow-side-right {
+    border-right-color: rgb(var(--v-theme-surface));
+}
+
+.driver-popover.tandoor-tour .driver-popover-arrow-side-top {
+    border-top-color: rgb(var(--v-theme-surface));
+}
+
+.driver-popover.tandoor-tour .driver-popover-arrow-side-bottom {
+    border-bottom-color: rgb(var(--v-theme-surface));
+}
+
+.driver-popover.tandoor-tour button {
+    color: rgb(var(--v-theme-on-primary));
+    background-color: rgb(var(--v-theme-primary));
+    border-color: rgb(var(--v-theme-primary));
+}
+
+.driver-popover.tandoor-tour .driver-popover-finish-btn {
+    color: rgb(var(--v-theme-primary));
+    background-color: transparent;
+    border-color: rgb(var(--v-theme-primary));
+}
+
+.driver-popover.tandoor-tour .driver-popover-close-btn {
+    color: rgb(var(--v-theme-on-surface));
+}

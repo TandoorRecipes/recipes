@@ -2,8 +2,6 @@ import base64
 import datetime
 import io
 import json
-import mimetypes
-import pathlib
 import re
 import threading
 import traceback
@@ -256,18 +254,18 @@ class ExtendedRecipeMixin():
 
             # add a recipe count annotation to the query
             #  explanation on construction https://stackoverflow.com/a/43771738/15762829
-            recipe_count = Recipe.objects.filter(**{recipe_filter: OuterRef('id')}, space=space).values(
+            recipe_count = Recipe.objects.filter(**{recipe_filter: OuterRef('id')}, space=space, private=False).values(
                 recipe_filter).annotate(count=Count('pk', distinct=True)).values('count')
             queryset = queryset.annotate(recipe_count=Coalesce(Subquery(recipe_count), 0))
 
             # add a recipe image annotation to the query
             image_subquery = Recipe.objects.filter(**{
                 recipe_filter: OuterRef('id')
-            }, space=space).exclude(image__isnull=True).exclude(image__exact='').order_by("?").values('image')[:1]
+            }, space=space, private=False).exclude(image__isnull=True).exclude(image__exact='').order_by("?").values('image')[:1]
             if tree:
                 image_children_subquery = Recipe.objects.filter(**{
                     f"{recipe_filter}__path__startswith": OuterRef('path')
-                }, space=space).exclude(image__isnull=True).exclude(image__exact='').order_by("?").values('image')[:1]
+                }, space=space, private=False).exclude(image__isnull=True).exclude(image__exact='').order_by("?").values('image')[:1]
             else:
                 image_children_subquery = None
             if images:
@@ -803,8 +801,7 @@ class UserPreferenceViewSet(LoggingMixin, viewsets.ModelViewSet):
     http_method_names = ['get', 'patch', ]
 
     def get_queryset(self):
-        with scopes_disabled():  # need to disable scopes as user preferences are not scoped
-            return self.queryset.filter(user=self.request.user)
+        return self.queryset.filter(user=self.request.user)
 
 
 class SearchFieldsViewSet(LoggingMixin, viewsets.ReadOnlyModelViewSet):
@@ -1870,20 +1867,16 @@ class RecipeViewSet(LoggingMixin, viewsets.ModelViewSet, DeleteRelationMixing):
         serializer = self.serializer_class(obj, data=request.data, partial=True)
 
         if serializer.is_valid():
-            serializer.save()
             image = None
-            filetype = ".jpeg"  # fall-back to .jpeg, even if wrong, at least users will know it's an image and most image viewers can open it correctly anyways
 
             if 'image' in serializer.validated_data:
-                image = obj.image
-                filetype = mimetypes.guess_extension(serializer.validated_data['image'].content_type) or filetype
+                image = serializer.validated_data['image']
             elif 'image_url' in serializer.validated_data:
                 try:
                     url = serializer.validated_data['image_url']
                     response = safe_request('GET', url, headers={
                         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:86.0) Gecko/20100101 Firefox/86.0"})
                     image = File(io.BytesIO(response.content))
-                    filetype = mimetypes.guess_extension(response.headers['content-type']) or filetype
                 except UnidentifiedImageError as e:
                     print(e)
                     pass
@@ -1895,11 +1888,14 @@ class RecipeViewSet(LoggingMixin, viewsets.ModelViewSet, DeleteRelationMixing):
                     pass
 
             if image is not None:
-                img = handle_image(request, image, filetype)
+                img, filetype = handle_image(request, image)
+                if img is None:
+                    return Response({'error': True, 'msg': _('Unsupported image type.')}, status=status.HTTP_400_BAD_REQUEST)
                 obj.image.save(f'{uuid.uuid4()}_{obj.pk}{filetype}', img)
                 obj.save()
                 return Response(serializer.data)
             else:
+                serializer.save()
                 obj.image = None
                 obj.save()
                 return Response(serializer.data)
@@ -1914,9 +1910,10 @@ class RecipeViewSet(LoggingMixin, viewsets.ModelViewSet, DeleteRelationMixing):
             raise PermissionDenied(detail='Not available in demo', code=None)
         obj = self.get_object()
 
-        ingredients = Ingredient.objects.filter(id__in=request.data.get('ingredients', None)).filter(
+        ingredients = request.data.get('ingredients') or []
+        ingredients = list(Ingredient.objects.filter(id__in=ingredients, space=request.space).filter(
             Q(step__recipe__private=False) | (
-                        Q(step__recipe__private=True) & (Q(step__recipe__created_by=self.request.user) | Q(step__recipe__shared=self.request.user)))).values_list('id', flat=True)
+                        Q(step__recipe__private=True) & (Q(step__recipe__created_by=self.request.user) | Q(step__recipe__shared=self.request.user)))).distinct().values_list('id', flat=True))
 
         servings = request.data.get('servings', None)
         list_recipe = request.data.get('list_recipe', None)
@@ -1950,8 +1947,7 @@ class RecipeViewSet(LoggingMixin, viewsets.ModelViewSet, DeleteRelationMixing):
             levels = int(request.query_params.get('levels', 1))
         except (ValueError, TypeError):
             levels = 1
-        qs = obj.get_related_recipes(
-            levels=levels)  # TODO: make levels a user setting, included in request data?, keep solely in the backend?
+        qs = obj.get_related_recipes(self.request, levels=levels)  # TODO: make levels a user setting, included in request data?, keep solely in the backend?
         return Response(self.serializer_class(qs, many=True).data)
 
     @extend_schema(responses=RecipeFlatSerializer(many=True))
@@ -2035,9 +2031,10 @@ class RecipeViewSet(LoggingMixin, viewsets.ModelViewSet, DeleteRelationMixing):
                 Recipe.shared.through.objects.filter(recipe_id__in=owned_recipe_ids).delete()
                 space_user_ids = UserSpace.objects.filter(space=request.space).values_list('user_id', flat=True)
                 for r in recipes:
-                    for u in serializer.validated_data['shared_set']:
-                        if u in space_user_ids:
-                            shared_relation.append(Recipe.shared.through(recipe_id=r.pk, user_id=u))
+                    if r.pk in owned_recipe_ids:
+                        for u in serializer.validated_data['shared_set']:
+                            if u in space_user_ids:
+                                shared_relation.append(Recipe.shared.through(recipe_id=r.pk, user_id=u))
                 Recipe.shared.through.objects.bulk_create(shared_relation, ignore_conflicts=True, unique_fields=('recipe_id', 'user_id',))
 
             if 'shared_remove_all' in serializer.validated_data and serializer.validated_data['shared_remove_all']:
@@ -2270,7 +2267,7 @@ class ShoppingListRecipeViewSet(LoggingMixin, viewsets.ModelViewSet):
 
         if serializer.is_valid():
             entries_data = serializer.validated_data['entries']
-            shopping_lists_ids = serializer.validated_data.get('shopping_lists_ids')
+            shopping_lists_ids = serializer.validated_data.get('shopping_lists_ids') or []
 
             requested_unit_ids = {e['unit_id'] for e in entries_data if e.get('unit_id')}
             requested_food_ids = {e['food_id'] for e in entries_data if e.get('food_id')}
@@ -2701,15 +2698,11 @@ class RecipeUrlImportView(APIView):
                     serialized_recipe = RecipeExportSerializer(data=recipe_json, context={'request': request})
                     if serialized_recipe.is_valid():
                         recipe = serialized_recipe.save()
-                        if '?' in recipe_json['image']:
-                            filetype = pathlib.Path(recipe_json['image'].split('?')[0]).suffix
-                        else:
-                            filetype = pathlib.Path(recipe_json["image"]).suffix
-                        recipe.image = File(handle_image(request,
-                                                         File(io.BytesIO(safe_request('GET', recipe_json['image']).content), name='image'),
-                                                         filetype=filetype),
-                                            name=f'{uuid.uuid4()}_{recipe.pk}.{filetype}')
-                        recipe.save()
+                        image = File(io.BytesIO(safe_request('GET', recipe_json['image']).content), name='image')
+                        img, filetype = handle_image(request, image)
+                        if img is not None:
+                            recipe.image = File(img, name=f'{uuid.uuid4()}_{recipe.pk}{filetype}')
+                            recipe.save()
                         response['recipe_id'] = recipe.pk
                         return Response(RecipeFromSourceResponseSerializer(context={'request': request}).to_representation(response), status=status.HTTP_200_OK)
                 else:
@@ -2756,7 +2749,7 @@ class RecipeUrlImportView(APIView):
                 response['recipe'] = helper.get_from_scraper(scrape, request)
                 response['images'] = list(dict.fromkeys(get_images_from_soup(scrape.soup, url)))
                 if url and url.strip() != '':
-                    response['duplicates'] = Recipe.objects.filter(space=request.space, source_url=url.strip()).values('id', 'name').all()
+                    response['duplicates'] = Recipe.objects.filter(space=request.space, source_url=url.strip()).filter(Q(private=False) | (Q(private=True) & (Q(created_by=self.request.user) | Q(shared=self.request.user)))).values('id', 'name').all()
                 return Response(RecipeFromSourceResponseSerializer(context={'request': request}).to_representation(response), status=status.HTTP_200_OK)
 
             else:
@@ -2943,7 +2936,7 @@ class AiImportView(APIView):
                     response = dict()
                     response['recipe'] = recipe
                     response['images'] = []
-                    response['duplicates'] = Recipe.objects.filter(space=request.space, name=recipe['name']).values('id', 'name').all()
+                    response['duplicates'] = Recipe.objects.filter(space=request.space, name=recipe['name']).filter(Q(private=False) | (Q(private=True) & (Q(created_by=self.request.user) | Q(shared=self.request.user)))).values('id', 'name').all()
                     return Response(RecipeFromSourceResponseSerializer(context={'request': request}).to_representation(response), status=status.HTTP_200_OK)
             except JSONDecodeError:
                 traceback.print_exc()

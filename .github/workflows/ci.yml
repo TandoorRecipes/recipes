@@ -13,14 +13,14 @@ jobs:
                 node-version: ["22"]
         steps:
             - uses: actions/checkout@v7
-            - uses: awalsh128/cache-apt-pkgs-action@v1.6.0
+            - uses: awalsh128/cache-apt-pkgs-action@v2.0.0
               with:
-                  packages: libsasl2-dev python3-dev libxml2-dev libxmlsec1-dev libxslt-dev libxmlsec1-openssl libxslt-dev libldap2-dev libssl-dev gcc musl-dev postgresql-dev zlib-dev jpeg-dev libwebp-dev openssl-dev libffi-dev cargo openldap-dev python3-dev xmlsec-dev xmlsec build-base g++ curl
+                  packages: libsasl2-dev libldap2-dev libxml2-dev libxslt1-dev libxmlsec1-dev pkg-config libssl-dev libpq-dev zlib1g-dev libjpeg-dev libwebp-dev libffi-dev gcc g++ cargo curl python3-dev
                   version: 1.0
 
             # Setup python & dependencies
             - name: Set up Python ${{ matrix.python-version }}
-              uses: actions/setup-python@v6
+              uses: actions/setup-python@v7
               with:
                   python-version: ${{ matrix.python-version }}
                   cache: "pip"

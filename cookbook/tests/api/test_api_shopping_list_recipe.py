@@ -37,7 +37,7 @@ def test_update(arg, request, obj_1):
         assert response['servings'] == 2
 
 
-@pytest.mark.parametrize("arg", [['a_u', 403], ['g1_s1', 201], ['u1_s1', 201], ['a1_s1', 201], ])
+@pytest.mark.parametrize("arg", [['a_u', 403], ['g1_s1', 400], ['u1_s1', 201], ['a1_s1', 201], ])
 def test_add(arg, request, obj_1, recipe_1_s1):
     c = request.getfixturevalue(arg[0])
     r = c.post(reverse(LIST_URL), {'recipe': recipe_1_s1.pk, 'servings': 1}, content_type='application/json')
