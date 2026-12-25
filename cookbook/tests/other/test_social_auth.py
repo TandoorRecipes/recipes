@@ -82,6 +82,21 @@ def test_social_adapter_signup_blocked_when_disabled():
     assert TandoorSocialAccountAdapter().is_open_for_signup(request, None) is False
 
 
+@pytest.mark.parametrize('invite_status', ['valid', 'expired', 'used'])
+@override_settings(ENABLE_SIGNUP=False, SOCIAL_DEFAULT_ACCESS=False)
+def test_social_adapter_signup_checks_invite_validity(invite_link, invite_status):
+    """Only a usable invite may bypass closed signup without default access."""
+    with scopes_disabled():
+        if invite_status == 'expired':
+            invite_link.valid_until = timezone.now().date() - timedelta(days=1)
+        elif invite_status == 'used':
+            invite_link.used_by = invite_link.created_by
+        invite_link.save()
+
+    request = _make_request(session={'signup_token': str(invite_link.uuid)})
+    assert TandoorSocialAccountAdapter().is_open_for_signup(request, None) is (invite_status == 'valid')
+
+
 @override_settings(ENABLE_SIGNUP=True)
 def test_adapter_local_signup_allowed_when_enabled(adapter):
     """Local signup should be allowed when ENABLE_SIGNUP is True."""
