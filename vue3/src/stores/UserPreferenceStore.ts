@@ -251,6 +251,7 @@ export const useUserPreferenceStore = defineStore('user_preference_store', () =>
             search_visibleFilters: [],
 
             start_showMealPlan: true,
+            start_showProductTour: true,
 
             general_tableItemsPerPage: 10,
             general_closedHelpAlerts: [],

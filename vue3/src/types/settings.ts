@@ -25,6 +25,7 @@ export type DeviceSettings = {
     search_visibleFilters: String[],
 
     start_showMealPlan: boolean,
+    start_showProductTour: boolean,
 
     general_tableItemsPerPage: number
     general_closedHelpAlerts: String[]
