@@ -1,10 +1,10 @@
 <template>
-    <v-text-field :label="$t('Shopping_input_placeholder')" density="compact" @keyup.enter="addIngredient()" v-model="ingredientInput" :loading="props.loading" hide-detail
-                  v-if="!useUserPreferenceStore().deviceSettings.shopping_input_autocomplete" s>
+    <v-text-field ref="textInput" :label="$t('Shopping_input_placeholder')" density="compact" @keyup.enter="addIngredient()" v-model="ingredientInput" :loading="props.loading" hide-details
+                  v-if="!useUserPreferenceStore().deviceSettings.shopping_input_autocomplete">
         <template #append>
             <v-btn
                 density="comfortable"
-                @click="addIngredient()"
+                @click="addIngredient(); keepFocus(textInput)"
                 :icon="ingredientInputIcon"
                 color="create"
             ></v-btn>
@@ -35,7 +35,7 @@
 <script setup lang="ts">
 
 
-import {PropType, ref} from "vue";
+import {PropType, ref, useTemplateRef} from "vue";
 import {ApiApi, Food, FoodSimple,  ShoppingListEntry, ShoppingListRecipe, Unit} from "@/openapi";
 import {useShoppingStore} from "@/stores/ShoppingStore";
 import {ErrorMessageType, useMessageStore} from "@/stores/MessageStore";
@@ -48,6 +48,8 @@ const props = defineProps({
     loading: {type: Boolean, required: false},
 })
 
+const textInput = useTemplateRef<{ focus: () => void }>('textInput')
+
 const ingredientInput = ref('')
 const ingredientInputIcon = ref('fa-solid fa-plus')
 
@@ -55,6 +57,16 @@ const ingredientModelInput = ref({} as Food)
 const searchQuery = ref('')
 
 const loading = ref(false)
+
+/**
+ * return focus to the given input after adding an item (if enabled) so multiple items can be added quickly
+ * must be called synchronously in the event handler, otherwise mobile browsers close the on-screen keyboard
+ */
+function keepFocus(input: { focus: () => void } | null) {
+    if (useUserPreferenceStore().deviceSettings.shopping_input_keep_focus) {
+        input?.focus()
+    }
+}
 
 /**
  * add new ingredient from ingredient text input
@@ -103,11 +115,13 @@ function createObject(object: any, select$: Multiselect) {
     ingredientModelInput.value = {} as Food
     select$.close()
     select$.clearSearch()
+    keepFocus(select$)
     parseIngredient()
     return false
 }
 
 function selectObject(foodId: number, food: Food, select$: Multiselect) {
+    keepFocus(select$)
     //ingredientInput.value = food.name
     ingredientModelInput.value = {} as Food
     addIngredient(1, null, food)
