@@ -2,6 +2,7 @@ import {driver, type AllowedButtons, type Config, type DriveStep, type Driver, t
 import "driver.js/dist/driver.css"
 import "./tour.css"
 import {useRouter, type RouteLocationRaw} from "vue-router"
+import {useI18n} from "vue-i18n"
 
 /** Step lifecycle hooks returned by the step helpers, meant to be spread into a `DriveStep`. */
 type TourStepCallbacks = Pick<DriveStep, "onHighlighted" | "onDeselected">
@@ -184,6 +185,7 @@ function isVisible(element: Element): boolean {
 export function useTour(buildSteps: (helpers: TourStepHelpers) => TourStep[], config: TourConfig = {}) {
     // must be called during setup, that's why it is not inside startTour
     const router = useRouter()
+    const {t} = useI18n()
     let tour: Driver | undefined
     let removeAfterEach: (() => void) | undefined
     // navigation that was triggered by the user from within the tour and should not close it
@@ -308,7 +310,14 @@ export function useTour(buildSteps: (helpers: TourStepHelpers) => TourStep[], co
     function startTour() {
         tour?.destroy()
         expectedNavigation = undefined
-        const {finishBtnText = "Finish", showButtons: configButtons, ...driverConfig} = config
+        const {
+            finishBtnText = t("Finish"),
+            nextBtnText = t("Next"),
+            prevBtnText = t("Back"),
+            progressText = t("Tour_Progress", {current: "{{current}}", total: "{{total}}"}),
+            showButtons: configButtons,
+            ...driverConfig
+        } = config
         const {showButtons: defaultButtons, showFinish: defaultShowFinish = false} = splitButtons(configButtons)
         tour = driver({
             // defaults, can be overridden by the config of the specific tour
@@ -318,6 +327,9 @@ export function useTour(buildSteps: (helpers: TourStepHelpers) => TourStep[], co
             overlayClickBehavior: "none",
             ...driverConfig,
             ...(defaultButtons ? {showButtons: defaultButtons} : {}),
+            nextBtnText,
+            prevBtnText,
+            progressText,
             doneBtnText: driverConfig.doneBtnText ?? finishBtnText,
             // always keep the tandoor-tour class used by tour.css for theming
             popoverClass: ["tandoor-tour", config.popoverClass].filter(Boolean).join(" "),

@@ -1,20 +1,23 @@
 import {useTour} from "./useTour"
+import {useI18n} from "vue-i18n"
 
 const addButtonSelector = '[data-tour="nav-add"]'
 const createRecipeSelector = '[data-tour="nav-add-create-recipe"]'
 const recipeNameSelector = '[data-tour="recipe-name"]'
+const recipeServingsSelector = '[data-tour="recipe-servings"]'
 const recipeStepsSelector = '[data-tour="recipe-steps"]'
 const recipeIngredientsSelector = '[data-tour="recipe-ingredients"]'
 const recipeInstructionsSelector = '[data-tour="recipe-instructions"]'
 
 export function useCreateRecipeTour() {
+    const {t} = useI18n()
     return useTour(({advanceWhenVisible, advanceOnNavigation}) => [
         {
             element: addButtonSelector,
             ...advanceWhenVisible(createRecipeSelector),
             popover: {
-                title: "Quick Creation",
-                description: "Create or import a recipe from anywhere by using the plus button.",
+                title: t("Tour_CreateRecipe_QuickCreation_Title"),
+                description: t("Tour_CreateRecipe_QuickCreation_Description"),
                 showButtons: ["close"],
             },
         },
@@ -25,16 +28,24 @@ export function useCreateRecipeTour() {
                 waitFor: recipeNameSelector,
             }),
             popover: {
-                title: "Create a recipe",
-                description: "Select Create recipe to write down your first recipe.",
+                title: t("Tour_CreateRecipe_CreateRecipe_Title"),
+                description: t("Tour_CreateRecipe_CreateRecipe_Description"),
                 showButtons: ["close"],
             },
         },
         {
             element: recipeNameSelector,
             popover: {
-                title: "Recipe name",
-                description: "Only the name is mandatory for a recipe. All other fields are optional. Give your recipe a name and continue.",
+                title: t("Tour_CreateRecipe_RecipeName_Title"),
+                description: t("Tour_CreateRecipe_RecipeName_Description"),
+                showButtons: ["close", "next"],
+            },
+        },
+        {
+            element: recipeServingsSelector,
+            popover: {
+                title: t("Servings"),
+                description: t("Tour_CreateRecipe_RecipeServings_Description"),
                 showButtons: ["close", "next"],
             },
         },
@@ -42,24 +53,24 @@ export function useCreateRecipeTour() {
             element: recipeStepsSelector,
             ...advanceWhenVisible(recipeIngredientsSelector),
             popover: {
-                title: "Steps",
-                description: "Each recipe consists of one or more steps. These steps contain the ingredients and instructions. Click on steps to continue.",
+                title: t("Tour_CreateRecipe_Steps_Title"),
+                description: t("Tour_CreateRecipe_Steps_Description"),
                 showButtons: ["close"],
             },
         },
         {
             element: recipeIngredientsSelector,
             popover: {
-                title: "Ingredients",
-                description: "Ingredients are split into their amount, the unit and the food used. They can also contain notes or act as a header in a long list of ingredients.",
+                title: t("Ingredients"),
+                description: t("Tour_CreateRecipe_Ingredients_Description"),
                 showButtons: ["close", "next"],
             },
         },
-         {
+        {
             element: recipeInstructionsSelector,
             popover: {
-                title: "Instructions",
-                description: "Describe what is done in the step. You can use formatting for lists and emphasis. You can also use templates to scale numbers in the text according to the servings selected in the recipe view.",
+                title: t("Tour_CreateRecipe_Instructions_Title"),
+                description: t("Tour_CreateRecipe_Instructions_Description"),
                 showButtons: ["close", "next", "finish"],
             },
         },
