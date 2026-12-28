@@ -11,7 +11,18 @@ import { clientsClaim } from 'workbox-core'
 cleanupOutdatedCaches()
 
 declare let self: ServiceWorkerGlobalScope
-precacheAndRoute(self.__WB_MANIFEST)
+// The worker runs at the site root, but Vite emits relative precache URLs.
+// Fetching them under the app root can redirect to login and mutate session cookies.
+const assetBase = new URL(self.location.href).searchParams.get("assets")
+const manifest = self.__WB_MANIFEST
+// Old registrations and cross-origin CDNs can still use the runtime asset cache.
+const entries = assetBase && new URL(assetBase).origin === self.location.origin
+    ? manifest.map(entry => {
+        const item = typeof entry === "string" ? {url: entry, revision: null} : entry
+        return { ...item, url: new URL(item.url, assetBase).href }
+    })
+    : []
+precacheAndRoute(entries)
 
 self.skipWaiting()
 clientsClaim()
