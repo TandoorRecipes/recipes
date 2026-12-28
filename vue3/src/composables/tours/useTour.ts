@@ -40,6 +40,8 @@ type TourConfig = Omit<Config, "steps" | "onPopoverRender" | "onDestroyed" | "sh
     showButtons?: TourButton[]
     /** Label for the custom finish button and the final step's done button. */
     finishBtnText?: string
+    /** Called only when the tour is completed, not when it is closed early. */
+    onFinished?: () => void
 }
 
 /** key in a step's `data` that stores whether the step requested the finish button */
@@ -187,6 +189,7 @@ export function useTour(buildSteps: (helpers: TourStepHelpers) => TourStep[], co
     const router = useRouter()
     const {t} = useI18n()
     let tour: Driver | undefined
+    let finished = false
     let removeAfterEach: (() => void) | undefined
     // navigation that was triggered by the user from within the tour and should not close it
     let expectedNavigation: (NavigationStepOptions & {stepIndex: number | undefined}) | undefined
@@ -308,6 +311,7 @@ export function useTour(buildSteps: (helpers: TourStepHelpers) => TourStep[], co
      * Starts the tour from the first step. A tour that is already running is destroyed first.
      */
     function startTour() {
+        finished = false
         tour?.destroy()
         expectedNavigation = undefined
         const {
@@ -316,6 +320,9 @@ export function useTour(buildSteps: (helpers: TourStepHelpers) => TourStep[], co
             prevBtnText = t("Back"),
             progressText = t("Tour_Progress", {current: "{{current}}", total: "{{total}}"}),
             showButtons: configButtons,
+            onFinished,
+            onNextClick: configuredOnNextClick,
+            onDoneClick: configuredOnDoneClick,
             ...driverConfig
         } = config
         const {showButtons: defaultButtons, showFinish: defaultShowFinish = false} = splitButtons(configButtons)
@@ -352,9 +359,22 @@ export function useTour(buildSteps: (helpers: TourStepHelpers) => TourStep[], co
                 finishButton.type = "button"
                 finishButton.className = `${popover.nextButton.className} driver-popover-finish-btn`
                 finishButton.textContent = finishBtnText
-                finishButton.addEventListener("click", () => options.driver.destroy())
+                finishButton.addEventListener("click", () => {
+                    finished = true
+                    options.driver.destroy()
+                })
                 popover.footerButtons.append(finishButton)
                 popover.footer.style.display = "flex"
+            },
+            onNextClick: (element, step, options) => {
+                if (options.driver.isLastStep()) finished = true
+                if (configuredOnNextClick) configuredOnNextClick(element, step, options)
+                else options.driver.moveNext()
+            },
+            onDoneClick: (element, step, options) => {
+                finished = true
+                if (configuredOnDoneClick) configuredOnDoneClick(element, step, options)
+                else options.driver.moveNext()
             },
             onDestroyed: () => {
                 // release everything the steps and the router guard registered
@@ -362,6 +382,8 @@ export function useTour(buildSteps: (helpers: TourStepHelpers) => TourStep[], co
                 removeAfterEach?.()
                 removeAfterEach = undefined
                 expectedNavigation = undefined
+                if (finished) onFinished?.()
+                finished = false
             },
             steps: buildSteps(createStepHelpers()).map(toDriveStep),
         })

@@ -244,6 +244,12 @@ export interface UserPreference {
      */
     showStepIngredients?: boolean;
     /**
+     *
+     * @type {boolean}
+     * @memberof UserPreference
+     */
+    tourCreateRecipe?: boolean;
+    /**
      * 
      * @type {boolean}
      * @memberof UserPreference
@@ -303,6 +309,7 @@ export function UserPreferenceFromJSONTyped(json: any, ignoreDiscriminator: bool
         'shoppingAddOnhand': json['shopping_add_onhand'] == null ? undefined : json['shopping_add_onhand'],
         'leftHanded': json['left_handed'] == null ? undefined : json['left_handed'],
         'showStepIngredients': json['show_step_ingredients'] == null ? undefined : json['show_step_ingredients'],
+        'tourCreateRecipe': json['tour_create_recipe'] == null ? undefined : json['tour_create_recipe'],
         'foodChildrenExist': json['food_children_exist'],
     };
 }
@@ -344,6 +351,7 @@ export function UserPreferenceToJSONTyped(value?: Omit<UserPreference, 'user'|'f
         'shopping_add_onhand': value['shoppingAddOnhand'],
         'left_handed': value['leftHanded'],
         'show_step_ingredients': value['showStepIngredients'],
+        'tour_create_recipe': value['tourCreateRecipe'],
     };
 }
 

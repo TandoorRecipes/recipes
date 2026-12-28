@@ -1,5 +1,6 @@
 import {useTour} from "./useTour"
 import {useI18n} from "vue-i18n"
+import {useUserPreferenceStore} from "@/stores/UserPreferenceStore"
 
 const addButtonSelector = '[data-tour="nav-add"]'
 const createRecipeSelector = '[data-tour="nav-add-create-recipe"]'
@@ -11,6 +12,7 @@ const recipeInstructionsSelector = '[data-tour="recipe-instructions"]'
 
 export function useCreateRecipeTour() {
     const {t} = useI18n()
+    const userPreferenceStore = useUserPreferenceStore()
     return useTour(({advanceWhenVisible, advanceOnNavigation}) => [
         {
             element: addButtonSelector,
@@ -74,5 +76,10 @@ export function useCreateRecipeTour() {
                 showButtons: ["close", "next", "finish"],
             },
         },
-    ])
+    ], {
+        onFinished: () => {
+            userPreferenceStore.userSettings.tourCreateRecipe = true
+            userPreferenceStore.updateUserSettings(true)
+        },
+    })
 }
