@@ -31,7 +31,11 @@
                 dropdown: 'multiselect-dropdown z-3000',
                 containerActive: '',
             }"
-    />
+    >
+        <template #option="{option, search: enteredText}">
+            <span>{{ option.__CREATE__ ? option.name : foodOptionLabel(option, enteredText ?? '', units, n => $n(n)) }}</span>
+        </template>
+    </Multiselect>
 </template>
 
 <script setup lang="ts">
@@ -43,7 +47,7 @@ import {useShoppingStore} from "@/stores/ShoppingStore";
 import {ErrorMessageType, useMessageStore} from "@/stores/MessageStore";
 import Multiselect from "@vueform/multiselect";
 import {useUserPreferenceStore} from "@/stores/UserPreferenceStore";
-import {foodMatchesText, splitIngredientInput} from "@/utils/ingredient_input_utils";
+import {foodMatchesText, foodOptionLabel, resolveFoodInput, splitIngredientInput} from "@/utils/ingredient_input_utils";
 
 const props = defineProps({
     shoppingListRecipe: {type: {} as PropType<ShoppingListRecipe>, required: false},
@@ -122,15 +126,8 @@ function selectObject(foodId: number, food: Food, select$: Multiselect) {
     //ingredientInput.value = food.name
     ingredientModelInput.value = {} as Food
     // the multiselect clears its search before emitting select but search-change is only emitted afterwards, so this is still the entered text
-    const text = searchText.value
-    // the number is part of the name for foods like "7 Up"
-    const isFoodName = text.trim() !== '' && food.name.toLowerCase().startsWith(text.trim().toLowerCase())
-    const {amount, unit} = splitIngredientInput(text, units.value)
-    if (isFoodName) {
-        addIngredient(1, null, food)
-    } else {
-        addIngredient(amount ?? 1, unit, food)
-    }
+    const {amount, unit} = resolveFoodInput(food, searchText.value, units.value)
+    addIngredient(amount ?? 1, unit, food)
     return false
 }
 

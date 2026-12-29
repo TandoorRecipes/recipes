@@ -1,6 +1,6 @@
 import {test} from "node:test"
 import assert from "node:assert/strict"
-import {foodMatchesText, splitIngredientInput} from "../ingredient_input_utils.ts"
+import {foodMatchesText, foodOptionLabel, resolveFoodInput, splitIngredientInput} from "../ingredient_input_utils.ts"
 
 const gram = {id: 1, name: 'g', pluralName: null}
 const pack = {id: 2, name: 'Packung', pluralName: 'Packungen'}
@@ -59,4 +59,43 @@ test('matches foods by singular and plural name', () => {
     assert.equal(foodMatchesText(onion, ''), true)
     assert.equal(foodMatchesText(onion, 'Mehl'), false)
     assert.equal(foodMatchesText({name: 'Crème fraîche', pluralName: null}, 'creme'), true)
+})
+
+const banana = {name: 'Banane', pluralName: 'Bananen'}
+const milk = {name: 'Milch', pluralName: null}
+const sevenUp = {name: '7 Up', pluralName: null}
+
+const labelCases: [string, {name: string, pluralName: string | null}, string][] = [
+    // no amount entered
+    ['', banana, 'Banane'],
+    ['Bana', banana, 'Banane'],
+    ['Bananen', banana, 'Banane'],
+    // amount decides between singular and plural, not the entered spelling
+    ['2 Bananen', banana, '2 Bananen'],
+    ['2 Banane', banana, '2 Bananen'],
+    ['1 Bananen', banana, '1 Banane'],
+    ['0,5 Banane', banana, '0,5 Bananen'],
+    // foods without a plural name
+    ['2 Milch', milk, '2 Milch'],
+    // units
+    ['1 Packung Milch', milk, '1 Packung Milch'],
+    ['2 packung Milch', milk, '2 Packungen Milch'],
+    ['500 g Bananen', banana, '500 g Bananen'],
+    // the number is part of the food name
+    ['7 Up', sevenUp, '7 Up'],
+    ['2 7 Up', sevenUp, '2 7 Up'],
+    // 0 is not a usable amount
+    ['0 Bananen', banana, 'Banane'],
+]
+
+for (const [input, food, label] of labelCases) {
+    test(`labels ${food.name} as "${label}" for "${input}"`, () => {
+        assert.equal(foodOptionLabel(food, input, units, n => n.toLocaleString('de')), label)
+    })
+}
+
+test('resolves amount and unit for the selected food', () => {
+    assert.deepEqual(resolveFoodInput(milk, '2 Packungen Milch', units), {amount: 2, unit: pack})
+    assert.deepEqual(resolveFoodInput(sevenUp, '7 Up', units), {amount: null, unit: null})
+    assert.deepEqual(resolveFoodInput(banana, '0 Bananen', units), {amount: null, unit: null})
 })

@@ -1,4 +1,4 @@
-import {Food, Ingredient, Recipe, Unit} from "@/openapi";
+import type {Food, Ingredient, Recipe, Unit} from "@/openapi";
 
 /**
  * Returns true if the amount should be treated as singular (exactly 1).
@@ -54,7 +54,7 @@ export function ingredientToFoodString(ingredient: Ingredient, ingredientFactor:
  * @param amount amount given in display
  * @param noAmount if true, always return singular
  */
-export function pluralString(object: Food | Unit, amount: number = 1, noAmount: boolean = false) {
+export function pluralString(object: Pick<Food | Unit, 'name' | 'pluralName'>, amount: number = 1, noAmount: boolean = false) {
     if (noAmount || !object.pluralName) {
         return object.name ?? ''
     }
