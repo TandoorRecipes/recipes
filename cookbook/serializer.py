@@ -1243,7 +1243,10 @@ class IngredientSerializer(IngredientSimpleSerializer):
     @extend_schema_field(list)
     def get_conversions(self, obj):
         if obj.unit and obj.food:
-            uch = UnitConversionHelper(self.context['request'].space)
+            # share the helper between all ingredients of a response so base units are only queried once
+            if 'unit_conversion_helper' not in self.context:
+                self.context['unit_conversion_helper'] = UnitConversionHelper(self.context['request'].space)
+            uch = self.context['unit_conversion_helper']
             conversions = []
             for c in uch.get_conversions(obj):
                 conversions.append(

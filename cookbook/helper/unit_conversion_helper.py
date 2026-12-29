@@ -1,7 +1,5 @@
-from django.core.cache import caches
 from decimal import Decimal
 
-from cookbook.helper.cache_helper import CacheHelper
 from cookbook.models import Ingredient, Unit
 
 CONVERSION_TABLE = {
@@ -40,7 +38,7 @@ class ConversionException(Exception):
 
 class UnitConversionHelper:
     space = None
-    _base_units_cache = {}  # Class-level cache for base units by space_id
+    _base_units = None
 
     def __init__(self, space):
         """
@@ -69,6 +67,17 @@ class UnitConversionHelper:
 
         return Decimal(amount / Decimal(CONVERSION_TABLE[system][from_unit] / CONVERSION_TABLE[system][to_unit]))
 
+    def _get_base_units(self):
+        """
+        Get all units of the space that have a supported base unit.
+        Only kept for the lifetime of the helper: the default local memory cache is not shared between
+        gunicorn workers, so a cached list could not be invalidated in all of them when a unit changes.
+        :return: list of units
+        """
+        if self._base_units is None:
+            self._base_units = list(Unit.objects.filter(space=self.space, base_unit__in=(BASE_UNITS_VOLUME + BASE_UNITS_WEIGHT)))
+        return self._base_units
+
     def base_conversions(self, ingredient_list):
         """
         Calculates all possible base unit conversions for each ingredient give.
@@ -85,17 +94,7 @@ class UnitConversionHelper:
                     conversion_unit = i.unit.base_unit
 
                 # TODO allow setting which units to convert to? possibly only once conversions become visible
-                # Use class-level cache first (faster, works in tests), then Django cache
-                space_id = self.space.id
-                if space_id not in UnitConversionHelper._base_units_cache:
-                    units = caches['default'].get(CacheHelper(self.space).BASE_UNITS_CACHE_KEY, None)
-                    if not units:
-                        units = list(Unit.objects.filter(space=self.space, base_unit__in=(BASE_UNITS_VOLUME + BASE_UNITS_WEIGHT)).all())
-                        caches['default'].set(CacheHelper(self.space).BASE_UNITS_CACHE_KEY, units, 60 * 60)  # cache is cleared on unit save signal so long duration is fine
-                    UnitConversionHelper._base_units_cache[space_id] = units
-                units = UnitConversionHelper._base_units_cache[space_id]
-
-                for u in units:
+                for u in self._get_base_units():
                     try:
                         ingredient = Ingredient(amount=self.convert_from_to(conversion_unit, u.base_unit, i.amount), unit=u, food=ingredient_list[0].food, )
                         if not any((x.unit.name == ingredient.unit.name or x.unit.base_unit == ingredient.unit.name) for x in base_conversion_ingredient_list):

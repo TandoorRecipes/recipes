@@ -1,6 +1,9 @@
 from _decimal import Decimal
 
 from django.contrib import auth
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
+from django.urls import reverse
 from django_scopes import scopes_disabled
 
 from cookbook.helper.unit_conversion_helper import UnitConversionHelper, ConversionException
@@ -74,6 +77,7 @@ def test_unit_conversions(space_1, space_2, u1_s1):
         print(conversions)
 
         unit_pint = Unit.objects.create(name='pint', base_unit='pint', space=space_1)
+        uch = UnitConversionHelper(space_1)  # base units are loaded once per helper
         conversions = uch.get_conversions(ingredient_food_1_floz1)
         assert len(conversions) == 3
         assert next(x for x in conversions if x.unit == unit_pint) is not None
@@ -182,6 +186,7 @@ def test_unit_conversions(space_1, space_2, u1_s1):
         print(conversions)
 
         unit_kg_space_2 = Unit.objects.create(name='kg', base_unit='kg', space=space_2)
+        uch_space_2 = UnitConversionHelper(space_2)
         conversions = uch_space_2.get_conversions(ingredient_food_1_gram)
         assert len(conversions) == 2
         assert not any(x for x in conversions if x.unit == unit_kg)
@@ -367,3 +372,32 @@ def test_conversion_with_zero(space_1, space_2, u1_s1):
         conversions = uch.get_conversions(ingredient_food_1_gram)
 
         assert len(conversions) == 1 # conversion always includes the ingredient, if count is 1 no other conversion was found
+
+
+def test_base_conversion_unit_changed_by_other_worker(space_1):
+    with scopes_disabled():
+        unit_gram = Unit.objects.create(name='gram', base_unit='g', space=space_1)
+        food_1 = Food.objects.create(name='Test Food 1', space=space_1)
+        ingredient = Ingredient.objects.create(food=food_1, unit=unit_gram, amount=100, space=space_1)
+
+        assert len(UnitConversionHelper(space_1).get_conversions(ingredient)) == 1
+
+        # bulk_create and update do not send save signals, just like a change made by another gunicorn worker is not seen by this process
+        Unit.objects.bulk_create([Unit(name='kg', base_unit='kg', space=space_1)])
+        assert [c.unit.name for c in UnitConversionHelper(space_1).get_conversions(ingredient)] == ['gram', 'kg']
+
+        Unit.objects.filter(name='kg', space=space_1).update(base_unit=None)
+        assert len(UnitConversionHelper(space_1).get_conversions(ingredient)) == 1
+
+
+def test_base_units_queried_once_per_response(space_1, u1_s1, recipe_1_s1):
+    with scopes_disabled():
+        Unit.objects.filter(space=space_1).update(base_unit='g')
+
+    with CaptureQueriesContext(connection) as queries:
+        r = u1_s1.get(reverse('api:ingredient-list'))
+
+    ingredients = r.json()['results']
+    assert len(ingredients) == 10
+    assert all(len(i['conversions']) > 1 for i in ingredients)
+    assert len([q for q in queries if '"cookbook_unit"."base_unit" IN' in q['sql']]) == 1
