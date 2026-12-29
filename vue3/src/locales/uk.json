@@ -834,7 +834,7 @@
     "searchFilterObjectsAndHelp": "Рецепти з усіма вибраними {type}",
     "searchFilterObjectsAndNotHelp": "Виключити рецепти з усіма вибраними {type}",
     "searchFilterObjectsHelp": "Рецепти з будь-яким з вибраних {type}",
-    "searchFilterObjectsOrNotHelp": "Лише рецепти, в яких всі продукти (або їх замінники) позначені як наявні.",
+    "searchFilterOnHandHelp": "Лише рецепти, в яких всі продукти (або їх замінники) позначені як наявні.",
     "search_create_help_text": "Створіть новий рецепт безпосередньо в Tandoor.",
     "search_import_help_text": "Імпорт рецепту із зовнішнього веб-сайту або програми.",
     "search_no_recipes": "Не вдалося знайти жодних рецептів!",

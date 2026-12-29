@@ -985,7 +985,7 @@
     "searchFilterObjectsAndHelp": "Recept som innehåller samtliga valda {type}",
     "searchFilterObjectsAndNotHelp": "Ta bort recept som innehåller samtliga valda {type}",
     "searchFilterObjectsHelp": "Recept som innehåller något av de valda {type}",
-    "searchFilterObjectsOrNotHelp": "Visar endast recept med tillräckligt antal livsmedel i lager.",
+    "searchFilterOnHandHelp": "Visar endast recept med tillräckligt antal livsmedel i lager.",
     "seconds": "sekunder",
     "theUsernameCannotBeChanged": "Det går inte att ändra användarnamnet.",
     "to_close": "att stänga",

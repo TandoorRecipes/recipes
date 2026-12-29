@@ -961,7 +961,7 @@
     "PropertiesFoodHelp": "Egenskaper kan bli lagt til oppskrifter og matvarer. Egenskaper på matvarer er automatisk kalkulert basert på mengde i oppskrift.",
     "PropertyTypeHelp": "Egenskaper lag deg spore forskjellige verdier (Næring, pris, ...) for individuelle matvarer eller komplette oppskrifter. ",
     "StepHelp": "Steget innholder ingredienser (bestående av kvantitet/enhet/matvare), instruksjoner, bilder og mere infromasjon angående stegene i en oppskrift. ",
-    "searchFilterObjectsOrNotHelp": "Kun oppskrifter hvor alle matvarer (eller dens erstatninger) er markert som tilgjengelig.",
+    "searchFilterOnHandHelp": "Kun oppskrifter hvor alle matvarer (eller dens erstatninger) er markert som tilgjengelig.",
     "RecipeBookEntryHelp": "Oppskriftsbok innslag lenker oppskrifter til spesifike lokasjoner i bøker. ",
     "RecipeBookHelp": "Oppskriftsdbøker inneholder oppskriftsbok innslag eller kan automatisk bli populert ved bruk av lagrede søk. ",
     "RecipeHelp": "Oppskrifter er grunnlaget for Tandoor og består av generell informasjon og sted, bestående av ingredienser, instruksjoner og mer. ",

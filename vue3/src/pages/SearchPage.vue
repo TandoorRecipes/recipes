@@ -601,7 +601,7 @@ const filters = ref({
     },
     keywordsOrNot: {
         id: 'keywordsOrNot',
-        label: `${t('Keywords')} ${'exclude'} (${t('any')})`,
+        label: `${t('Keywords')} ${t('exclude')} (${t('any')})`,
         hint: t('searchFilterObjectsOrNotHelp', {type: t('Keywords')}),
         enabled: false,
         default: [],
@@ -614,7 +614,7 @@ const filters = ref({
     },
     keywordsAndNot: {
         id: 'keywordsAndNot',
-        label: `${t('Keywords')} ${'exclude'} (${t('all')})`,
+        label: `${t('Keywords')} ${t('exclude')} (${t('all')})`,
         hint: t('searchFilterObjectsAndNotHelp', {type: t('Keywords')}),
         enabled: false,
         default: [],
@@ -653,7 +653,7 @@ const filters = ref({
     },
     foodsOrNot: {
         id: 'foodsOrNot',
-        label: `${t('Foods')} ${'exclude'} (${t('any')})`,
+        label: `${t('Foods')} ${t('exclude')} (${t('any')})`,
         hint: t('searchFilterObjectsOrNotHelp', {type: t('Foods')}),
         enabled: false,
         default: [],
@@ -666,7 +666,7 @@ const filters = ref({
     },
     foodsAndNot: {
         id: 'foodsAndNot',
-        label: `${t('Foods')} ${'exclude'} (${t('all')})`,
+        label: `${t('Foods')} ${t('exclude')} (${t('all')})`,
         hint: t('searchFilterObjectsAndNotHelp', {type: t('Foods')}),
         enabled: false,
         default: [],
@@ -705,7 +705,7 @@ const filters = ref({
     },
     booksOrNot: {
         id: 'booksOrNot',
-        label: `${t('Books')} ${'exclude'} (${t('any')})`,
+        label: `${t('Books')} ${t('exclude')} (${t('any')})`,
         hint: t('searchFilterObjectsOrNotHelp', {type: t('Books')}),
         enabled: false,
         default: [],
@@ -718,7 +718,7 @@ const filters = ref({
     },
     booksAndNot: {
         id: 'booksAndNot',
-        label: `${t('Books')} ${'exclude'} (${t('all')})`,
+        label: `${t('Books')} ${t('exclude')} (${t('all')})`,
         hint: t('searchFilterObjectsAndNotHelp', {type: t('Books')}),
         enabled: false,
         default: [],

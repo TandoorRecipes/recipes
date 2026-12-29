@@ -974,7 +974,7 @@
     "searchFilterObjectsAndHelp": "Przepisy zawierające wszystkie wybrane {type}",
     "searchFilterObjectsAndNotHelp": "Wyklucz przepisy zawierające wszystkie wybrane {type}",
     "searchFilterObjectsHelp": "Przepisy zawierające dowolny z wybranych {type}",
-    "searchFilterObjectsOrNotHelp": "Tylko przepisy, w których wszystkie składniki (lub ich zamienniki) są zaznaczone jako dostępne.",
+    "searchFilterOnHandHelp": "Tylko przepisy, w których wszystkie składniki (lub ich zamienniki) są zaznaczone jako dostępne.",
     "to_close": "aby zamknąć",
     "to_navigate": "aby poruszać się po stronie",
     "to_select": "aby wybrać",

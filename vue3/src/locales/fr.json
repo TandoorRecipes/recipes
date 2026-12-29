@@ -820,7 +820,7 @@
     "searchFilterObjectsAndHelp": "Recettes avec tous les {type} sélectionnés",
     "searchFilterObjectsAndNotHelp": "Exclure les recettes avec tous les {type} sélectionnés",
     "searchFilterObjectsHelp": "Recettes avec l'un des {type} sélectionnés",
-    "searchFilterObjectsOrNotHelp": "Seules les recettes où tous les aliments (ou leurs alternatives) sont marqués comme étant sous la main.",
+    "searchFilterOnHandHelp": "Seules les recettes où tous les aliments (ou leurs alternatives) sont marqués comme étant sous la main.",
     "search_create_help_text": "Créer une nouvelle recette directement dans Tandoor.",
     "search_import_help_text": "Importer une recette depuis un site ou une application externe.",
     "search_no_recipes": "Aucune recette trouvée !",

@@ -819,7 +819,7 @@
   "searchFilterObjectsAndHelp": "包含所有選定 {type} 的食譜",
   "searchFilterObjectsAndNotHelp": "排除所有選定 {type} 的食譜",
   "searchFilterObjectsHelp": "包含任何選定 {type} 的食譜",
-  "searchFilterObjectsOrNotHelp": "只有所有食材（或其替代品）標記為現有的食譜。",
+  "searchFilterOnHandHelp": "只有所有食材（或其替代品）標記為現有的食譜。",
   "search_create_help_text": "直接在 Tandoor 中建立新食譜。",
   "search_import_help_text": "從外部網站或應用程式匯入食譜。",
   "search_no_recipes": "找不到任何食譜！",

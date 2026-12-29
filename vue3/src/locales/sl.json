@@ -862,7 +862,7 @@
     "searchFilterObjectsAndHelp": "Recepti z vsemi izbranimi {type}",
     "searchFilterObjectsAndNotHelp": "Izključi recepte z vsemi izbranimi {type}",
     "searchFilterObjectsHelp": "Recepti s katerim koli od izbranih {type}",
-    "searchFilterObjectsOrNotHelp": "Samo recepti, kjer so vsa živila (ali njihovi nadomestki) označena kot \"na voljo\".",
+    "searchFilterOnHandHelp": "Samo recepti, kjer so vsa živila (ali njihovi nadomestki) označena kot \"na voljo\".",
     "search_create_help_text": "Ustvarite nov recept neposredno v Tandoorju.",
     "search_import_help_text": "Uvozite recept z zunanjega spletnega mesta ali aplikacije.",
     "search_no_recipes": "Ni bilo mogoče najti nobenega recepta!",
