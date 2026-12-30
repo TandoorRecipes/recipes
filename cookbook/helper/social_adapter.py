@@ -5,11 +5,10 @@ from datetime import timedelta
 
 from allauth.socialaccount.adapter import DefaultSocialAccountAdapter
 from django.conf import settings
-from django.contrib.auth.models import Group
 from django.utils import timezone
 
+from cookbook.helper.default_access import ensure_default_access
 from cookbook.helper.permission_helper import create_space_for_user, get_valid_invite_link, process_invite_token
-from cookbook.models import Space, UserSpace
 
 _ERROR_FILE = os.path.join(settings.MEDIA_ROOT, '.social_login_errors.json')
 _MAX_ERRORS = 50
@@ -55,6 +54,10 @@ class TandoorSocialAccountAdapter(DefaultSocialAccountAdapter):
         Whether to allow sign-ups.
         """
         if 'signup_token' in request.session and get_valid_invite_link(request.session['signup_token']):
+            return True
+
+        # Trusted external signup can join a shared space even when public signup is closed.
+        if settings.SOCIAL_DEFAULT_ACCESS:
             return True
 
         if not settings.ENABLE_SIGNUP:
@@ -137,19 +140,15 @@ class TandoorSocialAccountAdapter(DefaultSocialAccountAdapter):
         """
         user = super().save_user(request, sociallogin, form=form)
 
-        if settings.SOCIAL_DEFAULT_ACCESS:
-            space = Space.objects.first()
-            group = Group.objects.filter(name=settings.SOCIAL_DEFAULT_GROUP).first()
-            if space and group:
-                user_space = UserSpace.objects.create(space=space, user=request.user, active=False)
-                user_space.groups.add(group)
-
         if 'signup_token' in request.session:
             value = request.session['signup_token']
             del request.session['signup_token']
             request.session.modified = True
             process_invite_token(user, value)
 
-        create_space_for_user(user)
+        if settings.SOCIAL_DEFAULT_ACCESS:
+            ensure_default_access(user)
+        else:
+            create_space_for_user(user)
 
         return user
