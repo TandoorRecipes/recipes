@@ -23,7 +23,7 @@
                 <v-menu activator="parent">
                     <v-list>
                         <v-list-item prepend-icon="$add" :to="{ name: 'ModelEditPage', params: {model: 'recipe'} }" data-tour="nav-add-create-recipe">{{ $t('Create Recipe') }}</v-list-item>
-                        <v-list-item prepend-icon="fa-solid fa-globe" :to="{ name: 'RecipeImportPage', params: {} }">{{ $t('Import Recipe') }}</v-list-item>
+                        <v-list-item prepend-icon="fa-solid fa-globe" :to="{ name: 'RecipeImportPage', params: {} }" data-tour="nav-add-import-recipe">{{ $t('Import Recipe') }}</v-list-item>
                     </v-list>
                 </v-menu>
             </v-btn>

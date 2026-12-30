@@ -1,7 +1,7 @@
 <template>
 
     <v-list-item
-        prepend-icon="$recipes"
+        :prepend-icon="props.tour.icon"
         :class="{'text-disabled': props.tour.isFinished()}"
         @click="props.tour.startTour()"
     >

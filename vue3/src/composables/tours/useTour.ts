@@ -4,6 +4,7 @@ import "./tour.css"
 import {useRouter, type RouteLocationRaw} from "vue-router"
 import {useI18n} from "vue-i18n"
 import {useCreateRecipeTour} from "./useCreateRecipeTour"
+import {useImportRecipeTour} from "./useImportRecipeTour"
 
 /** Step lifecycle hooks returned by the step helpers, meant to be spread into a `DriveStep`. */
 type TourStepCallbacks = Pick<DriveStep, "onHighlighted" | "onDeselected">
@@ -39,6 +40,8 @@ export type TourStep = Omit<DriveStep, "popover"> & {
 type TourConfig = Omit<Config, "steps" | "onPopoverRender" | "onDestroyed" | "showButtons"> & {
     /** Display name shown in the tour list. */
     name: string
+    /** Icon shown beside the tour name in the tour list. */
+    icon?: string
     /** Whether the user has already completed this tour. */
     isFinished: () => boolean
     /** default buttons for all steps, a step's own `showButtons` takes precedence */
@@ -54,6 +57,7 @@ type TourConfig = Omit<Config, "steps" | "onPopoverRender" | "onDestroyed" | "sh
 /** Public interface shared by the tour list and tour management actions. */
 export type Tour = {
     name: string
+    icon?: string
     isFinished: () => boolean
     startTour: () => void
     finishTour: () => void
@@ -351,6 +355,7 @@ export function useTour(buildSteps: (helpers: TourStepHelpers) => TourStep[], co
             progressText = t("Tour_Progress", {current: "{{current}}", total: "{{total}}"}),
             showButtons: configButtons,
             onFinished,
+            icon,
             onNextClick: configuredOnNextClick,
             onDoneClick: configuredOnDoneClick,
             ...driverConfig
@@ -473,12 +478,12 @@ export function useTour(buildSteps: (helpers: TourStepHelpers) => TourStep[], co
         config.onReset?.()
     }
 
-    return {name: config.name, isFinished: config.isFinished, startTour, finishTour, resetTour}
+    return {name: config.name, icon: config.icon, isFinished: config.isFinished, startTour, finishTour, resetTour}
 }
 
 /** Returns the tours available in the product and a helper to mark every unfinished tour complete. */
 export function useAllTours() {
-    const tours: Tour[] = [useCreateRecipeTour()]
+    const tours: Tour[] = [useCreateRecipeTour(), useImportRecipeTour()]
 
     function finishAllTours() {
         tours.filter((tour) => !tour.isFinished()).forEach((tour) => tour.finishTour())

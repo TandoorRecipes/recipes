@@ -254,6 +254,12 @@ export interface PatchedUserPreference {
      * @type {boolean}
      * @memberof PatchedUserPreference
      */
+    tourImportRecipe?: boolean;
+    /**
+     *
+     * @type {boolean}
+     * @memberof PatchedUserPreference
+     */
     readonly foodChildrenExist?: boolean;
 }
 
@@ -306,6 +312,7 @@ export function PatchedUserPreferenceFromJSONTyped(json: any, ignoreDiscriminato
         'leftHanded': json['left_handed'] == null ? undefined : json['left_handed'],
         'showStepIngredients': json['show_step_ingredients'] == null ? undefined : json['show_step_ingredients'],
         'tourCreateRecipe': json['tour_create_recipe'] == null ? undefined : json['tour_create_recipe'],
+        'tourImportRecipe': json['tour_import_recipe'] == null ? undefined : json['tour_import_recipe'],
         'foodChildrenExist': json['food_children_exist'] == null ? undefined : json['food_children_exist'],
     };
 }
@@ -348,6 +355,7 @@ export function PatchedUserPreferenceToJSONTyped(value?: Omit<PatchedUserPrefere
         'left_handed': value['leftHanded'],
         'show_step_ingredients': value['showStepIngredients'],
         'tour_create_recipe': value['tourCreateRecipe'],
+        'tour_import_recipe': value['tourImportRecipe'],
     };
 }
 

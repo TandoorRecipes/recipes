@@ -7,40 +7,40 @@
                 <v-stepper v-model="stepper">
                     <template v-slot:default="{ prev, next }">
                         <v-stepper-header>
-                            <v-stepper-item :title="$t('Type')" value="type" icon=" "></v-stepper-item>
+                            <v-stepper-item :title="$t('Type')" value="type"><template #icon></template></v-stepper-item>
                             <v-divider></v-divider>
 
                             <template v-if="['url','ai', 'source'].includes(importType)">
-                                <v-stepper-item :title="$t('Import')" value="url" icon=" "></v-stepper-item>
+                                <v-stepper-item :title="$t('Import')" value="url"><template #icon></template></v-stepper-item>
                                 <v-divider></v-divider>
                                 <template v-if="importResponse.duplicates && importResponse.duplicates.length > 0">
-                                    <v-stepper-item :title="$t('Duplicate')" value="duplicates" icon=" "></v-stepper-item>
+                                    <v-stepper-item :title="$t('Duplicate')" value="duplicates"><template #icon></template></v-stepper-item>
                                     <v-divider></v-divider>
                                 </template>
-                                <v-stepper-item :title="$t('Image')" value="image_chooser" icon=" "></v-stepper-item>
+                                <v-stepper-item :title="$t('Image')" value="image_chooser"><template #icon></template></v-stepper-item>
                                 <v-divider></v-divider>
-                                <v-stepper-item :title="$t('Keywords')" value="keywords_chooser" icon=" "></v-stepper-item>
+                                <v-stepper-item :title="$t('Keywords')" value="keywords_chooser"><template #icon></template></v-stepper-item>
                                 <v-divider></v-divider>
-                                <v-stepper-item :title="$t('Steps')" value="step_editor" icon=" "></v-stepper-item>
+                                <v-stepper-item :title="$t('Steps')" value="step_editor"><template #icon></template></v-stepper-item>
                                 <v-divider></v-divider>
-                                <v-stepper-item :title="$t('Save')" value="confirm" icon=" "></v-stepper-item>
+                                <v-stepper-item :title="$t('Save')" value="confirm"><template #icon></template></v-stepper-item>
                             </template>
                             <template v-if="importType == 'app'">
-                                <v-stepper-item :title="$t('App')" value="app" icon=" "></v-stepper-item>
+                                <v-stepper-item :title="$t('App')" value="app"><template #icon></template></v-stepper-item>
                                 <v-divider></v-divider>
-                                <v-stepper-item :title="$t('File')" value="file" icon=" "></v-stepper-item>
+                                <v-stepper-item :title="$t('File')" value="file"><template #icon></template></v-stepper-item>
                                 <v-divider></v-divider>
-                                <v-stepper-item :title="$t('Import')" value="import_log" icon=" "></v-stepper-item>
+                                <v-stepper-item :title="$t('Import')" value="import_log"><template #icon></template></v-stepper-item>
                             </template>
 
                             <template v-if="importType == 'bookmarklet'">
-                                <v-stepper-item :title="$t('Bookmarklet')" value="bookmarklet" icon=" "></v-stepper-item>
+                                <v-stepper-item :title="$t('Bookmarklet')" value="bookmarklet"><template #icon></template></v-stepper-item>
                             </template>
 
                             <template v-if="importType == 'url-list'">
-                                <v-stepper-item :title="$t('UrlList')" value="url_list_input" icon=" "></v-stepper-item>
+                                <v-stepper-item :title="$t('UrlList')" value="url_list_input"><template #icon></template></v-stepper-item>
                                 <v-divider></v-divider>
-                                <v-stepper-item :title="$t('Import')" value="url_list_import" icon=" "></v-stepper-item>
+                                <v-stepper-item :title="$t('Import')" value="url_list_import"><template #icon></template></v-stepper-item>
                             </template>
 
                         </v-stepper-header>
@@ -56,6 +56,7 @@
                                             variant="outlined"
                                             :color="(importType == 'url') ? 'primary' : ''"
                                             elevation="1"
+                                            data-tour="import-url"
                                             @click="importType = 'url'">
                                         </v-card>
                                     </v-col>
@@ -68,6 +69,7 @@
                                             variant="outlined"
                                             :color="(importType == 'ai') ? 'primary' : ''"
                                             elevation="1"
+                                            data-tour="import-ai"
                                             @click="importType = 'ai'"
                                             :disabled="!useUserPreferenceStore().activeSpace.aiEnabled">
                                         </v-card>
@@ -81,6 +83,7 @@
                                             variant="outlined"
                                             :color="(importType == 'app') ? 'primary' : ''"
                                             elevation="1"
+                                            data-tour="import-app"
                                             @click="importType = 'app'">
                                         </v-card>
                                     </v-col>
@@ -92,6 +95,7 @@
                                             variant="outlined"
                                             :color="(importType == 'bookmarklet') ? 'primary' : ''"
                                             elevation="1"
+                                            data-tour="import-bookmarklet"
                                             @click="importType = 'bookmarklet'">
                                         </v-card>
                                     </v-col>
@@ -564,7 +568,7 @@
         </v-row>
     </v-container>
 
-    <step-ingredient-sorter-dialog :step-index="editingStepIndex" :step="editingStep" :recipe="importResponse.recipe" v-model="dialogIngredientSorter"
+    <step-ingredient-sorter-dialog v-if="importResponse.recipe" :step-index="editingStepIndex" :step="editingStep" :recipe="importResponse.recipe" v-model="dialogIngredientSorter"
                                    :ingredient-index="editingIngredientIndex"></step-ingredient-sorter-dialog>
 
 </template>
@@ -604,6 +608,7 @@ import bookmarkletJs from '@/assets/bookmarklet_v3?url'
 import StepIngredientSorterDialog from "@/components/dialogs/StepIngredientSorterDialog.vue";
 import {mergeAllSteps, splitAllSteps, splitStep} from "@/utils/step_utils.ts";
 import VModelSelect from "@/components/inputs/VModelSelect.vue";
+import AiActionButton from "@/components/buttons/AiActionButton.vue";
 
 function doListImport() {
     urlList.value = urlListImportInput.value.split('\n')

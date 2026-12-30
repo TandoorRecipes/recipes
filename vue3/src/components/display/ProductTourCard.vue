@@ -10,8 +10,7 @@
                         Basics
                         <v-list nav density="compact">
                             <tour-list-item :tour="useCreateRecipeTour()"></tour-list-item>
-
-                            <v-list-item prepend-icon="$import" @click="">Import Recipe</v-list-item>
+                            <tour-list-item :tour="useImportRecipeTour()"></tour-list-item>
                             <v-list-item prepend-icon="$search" @click="">Search Recipes</v-list-item>
                             <v-list-item :prepend-icon="TInviteLink.icon" @click="">Invite a user</v-list-item>
                             <v-list-item :prepend-icon="TUserSpace.icon" @click="">Manage Members</v-list-item>
@@ -73,6 +72,7 @@
 
 import {TAutomation, TCustomFilter, TInviteLink, TPropertyType, TSupermarketCategory, TUnitConversion, TUserSpace} from "@/types/Models.ts";
 import {useCreateRecipeTour} from "@/composables/tours/useCreateRecipeTour.ts";
+import {useImportRecipeTour} from "@/composables/tours/useImportRecipeTour.ts";
 import {useAllTours} from "@/composables/tours/useTour";
 import {useUserPreferenceStore} from "@/stores/UserPreferenceStore";
 import {computed} from "vue";

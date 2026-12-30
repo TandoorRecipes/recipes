@@ -551,6 +551,7 @@ class UserPreference(models.Model, PermissionModelMixin):
     default_meal_type = models.ForeignKey("MealType", on_delete=models.SET_NULL, null=True, blank=True)
 
     tour_create_recipe = models.BooleanField(default=False)
+    tour_import_recipe = models.BooleanField(default=False)
 
     created_at = models.DateTimeField(auto_now_add=True)
 
