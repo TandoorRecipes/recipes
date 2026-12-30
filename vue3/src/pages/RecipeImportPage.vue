@@ -417,7 +417,7 @@
                                         <v-btn @click="stepper = 'step_editor'">{{ $t('Back') }}</v-btn>
                                     </template>
                                     <template #next>
-                                        <v-btn @click="createRecipeFromImport()" :disabled="false" color="success">{{ $t('Import') }}</v-btn>
+                                        <v-btn @click="createRecipeFromImport()" :loading="loading" :disabled="loading" color="success">{{ $t('Import') }}</v-btn>
                                     </template>
                                 </v-stepper-actions>
                             </v-stepper-window-item>
@@ -827,26 +827,36 @@ function recLoadImportLog(importLogId: number) {
 /**
  * create recipe in database
  */
-function createRecipeFromImport() {
-    let api = new ApiApi()
+async function createRecipeFromImport() {
+    const source = importResponse.value.recipe
+    if (!source || loading.value) return
 
-    if (importResponse.value.recipe) {
-        loading.value = true
-        importResponse.value.recipe.keywords = importResponse.value.recipe.keywords.filter(k => k.importKeyword)
-
-        api.apiRecipeCreate({recipe: importResponse.value.recipe}).then(recipe => {
-            updateRecipeImage(recipe.id!, null, importResponse.value.recipe?.imageUrl).then(r => {
-                if (editAfterImport.value) {
-                    router.push({name: 'ModelEditPage', params: {id: recipe.id, model: 'recipe'}})
-                } else {
-                    router.push({name: 'RecipeViewPage', params: {id: recipe.id}})
-                }
-            })
+    loading.value = true
+    try {
+        const api = new ApiApi()
+        const recipe = await api.apiRecipeCreate({
+            recipe: {...source, keywords: source.keywords.filter(k => k.importKeyword)}
         }).catch(err => {
             useMessageStore().addError(ErrorMessageType.CREATE_ERROR, err)
-        }).finally(() => {
-            loading.value = false
+            return null
         })
+        if (!recipe) return
+
+        // The recipe already exists. A failed image download must not prompt a second create.
+        if (source.imageUrl) {
+            try {
+                await updateRecipeImage(recipe.id!, null, source.imageUrl)
+            } catch (err) {
+                useMessageStore().addError(ErrorMessageType.UPDATE_ERROR, err)
+            }
+        }
+        if (editAfterImport.value) {
+            await router.push({name: 'ModelEditPage', params: {id: recipe.id, model: 'recipe'}})
+        } else {
+            await router.push({name: 'RecipeViewPage', params: {id: recipe.id}})
+        }
+    } finally {
+        loading.value = false
     }
 }
 
