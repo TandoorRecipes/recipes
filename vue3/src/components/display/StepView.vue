@@ -19,7 +19,9 @@
             </v-row>
         </v-card-title>
         <template v-if="!stepChecked">
-            <timer :seconds="step.time != undefined ? step.time*60 : 0" @stop="timerRunning = false" v-if="timerRunning"></timer>
+            <timer :seconds="step.time != undefined ? step.time*60 : 0" @stop="timerRunning = false" v-if="timerRunning"
+                   :step-id="step.id" :recipe-id="props.recipeId" :step-number="props.stepNumber"
+                   :name="step.name ? step.name : `${$t('Step')} ${props.stepNumber}`"></timer>
             <v-card-text v-if="step.ingredients.length > 0 || step.instruction != ''">
                 <v-row>
                     <v-col :cols="(useUserPreferenceStore().isPrintMode) ? 6 : 12" md="6" v-if="step.ingredients.length > 0 && (step.showIngredientsTable || step.show_ingredients_table)">
@@ -42,7 +44,7 @@
                         <v-btn icon="fa-solid fa-up-right-from-square" size="x-small" :to="{name: 'RecipeViewPage', params: {id: step.stepRecipeData.id}}" target="_blank" variant="plain"></v-btn>
                     </v-card-title>
                     <v-card-text class="mt-1" v-for="(subRecipeStep, subRecipeStepIndex) in step.stepRecipeData.steps" :key="subRecipeStep.id">
-                        <step-view v-model="step.stepRecipeData.steps[subRecipeStepIndex]" :step-number="subRecipeStepIndex+1" :ingredientFactor="ingredientFactor"></step-view>
+                        <step-view v-model="step.stepRecipeData.steps[subRecipeStepIndex]" :step-number="subRecipeStepIndex+1" :ingredientFactor="ingredientFactor" :recipe-id="props.recipeId"></step-view>
                     </v-card-text>
                 </v-card>
             </template>
@@ -75,6 +77,12 @@ const props = defineProps({
     ingredientFactor: {
         type: Number,
         required: true,
+    },
+    // recipe the step is shown in, used to report timer actions to webhooks
+    recipeId: {
+        type: Number,
+        required: false,
+        default: undefined
     },
 })
 

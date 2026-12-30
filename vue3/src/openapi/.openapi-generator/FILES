@@ -234,6 +234,11 @@ models/SupermarketCategoryRelation.ts
 models/Sync.ts
 models/SyncLog.ts
 models/ThemeEnum.ts
+models/TimerEvent.ts
+models/TimerEventResponse.ts
+models/TimerEventTimer.ts
+models/TimerEventTypeEnum.ts
+models/TimerStateEnum.ts
 models/Unit.ts
 models/UnitConversion.ts
 models/User.ts
@@ -245,3 +250,5 @@ models/UserSpace.ts
 models/UserSpaceBatchUpdate.ts
 models/ViewLog.ts
 models/index.ts
+models/WebhookPayloadEnum.ts
+models/WebhookTestResponse.ts

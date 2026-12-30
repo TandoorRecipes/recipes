@@ -20,6 +20,13 @@ import {
     ConnectorConfigUrlToJSON,
     ConnectorConfigUrlToJSONTyped,
 } from './ConnectorConfigUrl';
+import type { WebhookPayloadEnum } from './WebhookPayloadEnum';
+import {
+    WebhookPayloadEnumFromJSON,
+    WebhookPayloadEnumFromJSONTyped,
+    WebhookPayloadEnumToJSON,
+    WebhookPayloadEnumToJSONTyped,
+} from './WebhookPayloadEnum';
 import type { ConnectorConfigTypeEnum } from './ConnectorConfigTypeEnum';
 import {
     ConnectorConfigTypeEnumFromJSON,
@@ -102,6 +109,30 @@ export interface PatchedConnectorConfig {
     supportsDescriptionField?: boolean;
     /**
      * 
+     * @type {Array<string>}
+     * @memberof PatchedConnectorConfig
+     */
+    webhookEvents?: Array<string>;
+    /**
+     * 
+     * @type {WebhookPayloadEnum}
+     * @memberof PatchedConnectorConfig
+     */
+    webhookPayload?: WebhookPayloadEnum;
+    /**
+     * Used to sign each request (X-Tandoor-Signature)
+     * @type {string}
+     * @memberof PatchedConnectorConfig
+     */
+    webhookSecret?: string | null;
+    /**
+     * 
+     * @type {{ [key: string]: string; }}
+     * @memberof PatchedConnectorConfig
+     */
+    webhookHeaders?: { [key: string]: string; };
+    /**
+     * 
      * @type {number}
      * @memberof PatchedConnectorConfig
      */
@@ -138,6 +169,10 @@ export function PatchedConnectorConfigFromJSONTyped(json: any, ignoreDiscriminat
         'onShoppingListEntryUpdatedEnabled': json['on_shopping_list_entry_updated_enabled'] == null ? undefined : json['on_shopping_list_entry_updated_enabled'],
         'onShoppingListEntryDeletedEnabled': json['on_shopping_list_entry_deleted_enabled'] == null ? undefined : json['on_shopping_list_entry_deleted_enabled'],
         'supportsDescriptionField': json['supports_description_field'] == null ? undefined : json['supports_description_field'],
+        'webhookEvents': json['webhook_events'] == null ? undefined : json['webhook_events'],
+        'webhookPayload': json['webhook_payload'] == null ? undefined : WebhookPayloadEnumFromJSON(json['webhook_payload']),
+        'webhookSecret': json['webhook_secret'] == null ? undefined : json['webhook_secret'],
+        'webhookHeaders': json['webhook_headers'] == null ? undefined : json['webhook_headers'],
         'createdBy': json['created_by'] == null ? undefined : json['created_by'],
     };
 }
@@ -164,6 +199,10 @@ export function PatchedConnectorConfigToJSONTyped(value?: Omit<PatchedConnectorC
         'on_shopping_list_entry_updated_enabled': value['onShoppingListEntryUpdatedEnabled'],
         'on_shopping_list_entry_deleted_enabled': value['onShoppingListEntryDeletedEnabled'],
         'supports_description_field': value['supportsDescriptionField'],
+        'webhook_events': value['webhookEvents'],
+        'webhook_payload': WebhookPayloadEnumToJSON(value['webhookPayload']),
+        'webhook_secret': value['webhookSecret'],
+        'webhook_headers': value['webhookHeaders'],
     };
 }
 
