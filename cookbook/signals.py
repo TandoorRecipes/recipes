@@ -10,9 +10,8 @@ from django.utils import translation
 from django_scopes import scopes_disabled
 
 from cookbook.helper.cache_helper import CacheHelper
-from cookbook.helper.unit_conversion_helper import UnitConversionHelper
 from cookbook.managers import DICTIONARY
-from cookbook.models import Food, PropertyType, Recipe, SearchFields, SearchPreference, Step, Unit, UserPreference, UserSpace
+from cookbook.models import Food, PropertyType, Recipe, SearchFields, SearchPreference, Step, UserPreference, UserSpace
 
 SQLITE = True
 if settings.DATABASES['default']['ENGINE'] == 'django.db.backends.postgresql':
@@ -117,14 +116,6 @@ def update_food_inheritance(sender, instance=None, created=False, **kwargs):
             setattr(child, 'supermarket_category', getattr(instance, 'supermarket_category', None))
 
         child.save()
-
-
-@receiver(post_save, sender=Unit)
-def clear_unit_cache(sender, instance=None, created=False, **kwargs):
-    if instance:
-        caches['default'].delete(CacheHelper(instance.space).BASE_UNITS_CACHE_KEY)
-        # Also clear class-level cache used by UnitConversionHelper
-        UnitConversionHelper._base_units_cache.pop(instance.space.id, None)
 
 
 @receiver(post_save, sender=PropertyType)
