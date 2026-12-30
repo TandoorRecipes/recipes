@@ -159,6 +159,34 @@ def test_recipe_image_extension_comes_from_image_content(recipe_1_s1, u1_s1):
         assert recipe_1_s1.image.name.endswith('.png')
 
 
+def test_share_link_is_read_only(u1_s1, u2_s1, recipe_1_s1):
+    # A share link grants read access. It must not authorize writes for a user
+    # who has no other rights to a private recipe (GHSA-284w-8f8v-4fvv).
+    with scopes_disabled():
+        recipe_1_s1.created_by = auth.get_user(u1_s1)
+        recipe_1_s1.private = True
+        recipe_1_s1.save()
+        r = u1_s1.get(reverse('api_share_link', args=[recipe_1_s1.pk]))
+        assert r.status_code == 200
+        share = ShareLink.objects.filter(recipe=recipe_1_s1).first()
+
+    url = reverse(DETAIL_URL, args=[recipe_1_s1.pk]) + f'?share={share.uuid}'
+    body = json.dumps({'name': 'renamed-via-share'})
+
+    # Read access through the link still works for a non-owner
+    assert u2_s1.get(url).status_code == 200
+
+    # Writes through the link are refused for a non-owner
+    assert u2_s1.patch(url, body, content_type='application/json').status_code == 403
+    assert u2_s1.put(url, body, content_type='application/json').status_code == 403
+    assert u2_s1.delete(url).status_code == 403
+    with scopes_disabled():
+        assert Recipe.objects.get(pk=recipe_1_s1.pk).name != 'renamed-via-share'
+
+    # The owner can still write through the link
+    assert u1_s1.patch(url, body, content_type='application/json').status_code == 200
+
+
 def test_share_permission_invalid(recipe_1_s1, u1_s2):
     """Test that invalid share links are properly rejected with 404 to avoid leaking existence."""
     import uuid
