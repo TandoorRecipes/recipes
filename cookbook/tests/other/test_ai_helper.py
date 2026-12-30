@@ -127,6 +127,26 @@ def test_whitelisted_custom_url_is_used(ai_provider, monkeypatch):
     assert request['response_format'] == {'type': 'json_object'}
 
 
+@pytest.fixture
+def lm_studio_provider(ai_provider, monkeypatch):
+    ai_provider.model_name = 'lm_studio/qwen3-8b'
+    ai_provider.url = 'http://localhost:1234/v1'
+    monkeypatch.setattr(ai_helper, 'settings', SimpleNamespace(AI_ALLOWED_URLS=[ai_provider.url]))
+    return ai_provider
+
+
+def test_lm_studio_json_mode_is_sent_as_json_schema(lm_studio_provider):
+    request = build_ai_request(lm_studio_provider, [], response_format={'type': 'json_object'})
+
+    assert request['response_format'] == {'type': 'json_schema', 'json_schema': {'name': 'json_object', 'schema': {'type': 'object'}}}
+
+
+def test_lm_studio_request_without_response_format_is_unchanged(lm_studio_provider):
+    request = build_ai_request(lm_studio_provider, [])
+
+    assert 'response_format' not in request
+
+
 @pytest.mark.parametrize('url', [
     'http://127.0.0.1:11434',
     'http://10.0.0.1',
