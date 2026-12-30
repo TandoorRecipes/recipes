@@ -253,7 +253,7 @@ export const useUserPreferenceStore = defineStore('user_preference_store', () =>
             start_showMealPlan: true,
             start_showProductTour: true,
 
-            general_tableItemsPerPage: 10,
+            general_tableItemsPerPage: 25,
             general_closedHelpAlerts: [],
         }
     }
