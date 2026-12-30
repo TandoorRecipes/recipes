@@ -35,5 +35,8 @@ const isLink = computed(() => {
 
 
 <style scoped>
-
+/* wide icons overflow the default 1em box and crowd the title, make room for the widest ones */
+:deep(.v-card-item__prepend .v-icon) {
+    width: 1.25em;
+}
 </style>
