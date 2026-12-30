@@ -1,10 +1,10 @@
 import json
-from datetime import time, timedelta
-from django.utils import timezone
+from datetime import datetime, time, timedelta
 
 import pytest
 from django.contrib import auth
 from django.urls import reverse
+from django.utils import timezone
 from django_scopes import scope, scopes_disabled
 from icalendar import Calendar
 from oauth2_provider.models import AccessToken
@@ -116,6 +116,42 @@ def test_list_filter(obj_1, u1_s1):
             f'{reverse(LIST_URL)}?from_date={(timezone.localtime(timezone.now()) - timedelta(days=1)).strftime("%Y-%m-%d")}&to_date={(timezone.localtime(timezone.now()) + timedelta(days=1)).strftime("%Y-%m-%d")}'
         ).content)['results']
     assert len(response) == 1
+
+
+@pytest.fixture
+def obj_multi_day(space_1, recipe_1_s1, meal_type, u1_s1):
+    return MealPlan.objects.create(
+        recipe=recipe_1_s1,
+        space=space_1,
+        meal_type=meal_type,
+        from_date=timezone.make_aware(datetime(2026, 6, 10, 12)),
+        to_date=timezone.make_aware(datetime(2026, 6, 20, 12)),
+        created_by=auth.get_user(u1_s1)
+    )
+
+
+@pytest.mark.parametrize(
+    "query, expected",
+    [
+        ['from_date=2026-06-12&to_date=2026-06-14', 1],  # range is inside the plan
+        ['from_date=2026-06-08&to_date=2026-06-12', 1],  # plan ends after the range
+        ['from_date=2026-06-18&to_date=2026-06-25', 1],  # plan starts before the range
+        ['from_date=2026-06-01&to_date=2026-06-30', 1],  # range contains the plan
+        ['from_date=2026-06-20&to_date=2026-06-30', 1],  # range starts on the last day
+        ['from_date=2026-06-01&to_date=2026-06-10', 1],  # range ends on the first day
+        ['from_date=2026-06-01&to_date=2026-06-09', 0],
+        ['from_date=2026-06-21&to_date=2026-06-30', 0],
+        ['from_date=2026-06-14&to_date=2026-06-14', 1],  # a single day inside the plan
+        ['from_date=2026-06-14&to_date=2026-06-12', 0],  # reversed range
+    ]
+)
+def test_list_filter_multi_day_overlap(query, expected, obj_multi_day, u1_s1):
+    """The list and calendar include plans that overlap the requested dates."""
+    response = json.loads(u1_s1.get(f'{reverse(LIST_URL)}?{query}').content)['results']
+    assert len(response) == expected
+
+    cal = Calendar.from_ical(u1_s1.get(f'{reverse(ICAL_URL)}?{query}').getvalue().decode('UTF-8'))
+    assert len(cal.walk('VEVENT')) == expected
 
 
 @pytest.mark.parametrize("arg", [
