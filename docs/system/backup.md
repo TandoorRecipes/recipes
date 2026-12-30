@@ -58,7 +58,7 @@ Go to Import > from app > tandoor and select the zip file you want to import fro
 
 ## Backing up using the pgbackup container
 You can add [pgbackup](https://hub.docker.com/r/prodrigestivill/postgres-backup-local) to manage the scheduling and automatic backup of your postgres database.
-Modify the below to match your environment and add it to your `docker-compose.yml`
+Add the following service under `services` in your `docker-compose.yml`. This example uses PostgreSQL 16 from the plain Docker Compose setup and stores backups in `./backups/postgres` next to the Compose file.
 
 ``` yaml
   pgbackup:
@@ -72,9 +72,9 @@ Modify the below to match your environment and add it to your `docker-compose.ym
       POSTGRES_EXTRA_OPTS: -Z6 --schema=public --blobs
       SCHEDULE: '@daily'
     # Note: the tag must match the version of postgres you are using
-    image: prodrigestivill/postgres-backup-local:15
+    image: prodrigestivill/postgres-backup-local:16
     restart: unless-stopped
     volumes:
-      - backups/postgres:/backups
+      - ./backups/postgres:/backups
 ```
 You can manually initiate a backup by running `docker exec -it pgbackup ./backup.sh`
