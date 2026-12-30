@@ -77,8 +77,14 @@ export function useCreateRecipeTour() {
             },
         },
     ], {
+        name: t("Create Recipe"),
+        isFinished: () => !!userPreferenceStore.userSettings.tourCreateRecipe,
         onFinished: () => {
             userPreferenceStore.userSettings.tourCreateRecipe = true
+            userPreferenceStore.updateUserSettings(true)
+        },
+        onReset: () => {
+            userPreferenceStore.userSettings.tourCreateRecipe = false
             userPreferenceStore.updateUserSettings(true)
         },
     })

@@ -9,16 +9,8 @@
                     <v-col md="3" cols="12">
                         Basics
                         <v-list nav density="compact">
-                            <v-list-item
-                                prepend-icon="$recipes"
-                                :disabled="userPreferenceStore.userSettings.tourCreateRecipe"
-                                @click="recipeTour.startTour()"
-                            >
-                                Create Recipe
-                                <template v-if="userPreferenceStore.userSettings.tourCreateRecipe" #append>
-                                    <v-icon icon="fa-solid fa-check" color="success"></v-icon>
-                                </template>
-                            </v-list-item>
+                            <tour-list-item :tour="useCreateRecipeTour()"></tour-list-item>
+
                             <v-list-item prepend-icon="$import" @click="">Import Recipe</v-list-item>
                             <v-list-item prepend-icon="$search" @click="">Search Recipes</v-list-item>
                             <v-list-item :prepend-icon="TInviteLink.icon" @click="">Invite a user</v-list-item>
@@ -63,8 +55,11 @@
 
                 <div class="d-flex">
                     <v-spacer></v-spacer>
-                    <v-btn class="text-caption text-medium-emphasis" variant="text" size="small" @click="markAllAsDone">
+                    <v-btn class="text-caption text-medium-emphasis" variant="text" size="small" @click="finishAllTours">
                         Mark all as done
+                    </v-btn>
+                    <v-btn v-if="userPreferenceStore.serverSettings.debug" class="text-caption text-medium-emphasis" variant="text" size="small" @click="resetAllTours">
+                        Mark all as undone
                     </v-btn>
                 </div>
             </v-expansion-panel-text>
@@ -78,11 +73,13 @@
 
 import {TAutomation, TCustomFilter, TInviteLink, TPropertyType, TSupermarketCategory, TUnitConversion, TUserSpace} from "@/types/Models.ts";
 import {useCreateRecipeTour} from "@/composables/tours/useCreateRecipeTour.ts";
+import {useAllTours} from "@/composables/tours/useTour";
 import {useUserPreferenceStore} from "@/stores/UserPreferenceStore";
 import {computed} from "vue";
+import TourListItem from "@/components/dialogs/TourListItem.vue";
 
-const recipeTour = useCreateRecipeTour()
 const userPreferenceStore = useUserPreferenceStore()
+const {finishAllTours, resetAllTours} = useAllTours()
 
 /**
  * maps the open state of the expansion panel to the device setting so the last state is remembered
@@ -93,11 +90,6 @@ const expandedPanels = computed({
         userPreferenceStore.deviceSettings.start_showProductTour = Array.isArray(value) ? value.includes('productTour') : value == 'productTour'
     }
 })
-
-function markAllAsDone() {
-    userPreferenceStore.userSettings.tourCreateRecipe = true
-    userPreferenceStore.updateUserSettings(true)
-}
 
 </script>
 

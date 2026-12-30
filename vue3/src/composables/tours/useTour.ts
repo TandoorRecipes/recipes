@@ -3,6 +3,7 @@ import "driver.js/dist/driver.css"
 import "./tour.css"
 import {useRouter, type RouteLocationRaw} from "vue-router"
 import {useI18n} from "vue-i18n"
+import {useCreateRecipeTour} from "./useCreateRecipeTour"
 
 /** Step lifecycle hooks returned by the step helpers, meant to be spread into a `DriveStep`. */
 type TourStepCallbacks = Pick<DriveStep, "onHighlighted" | "onDeselected">
@@ -36,16 +37,33 @@ export type TourStep = Omit<DriveStep, "popover"> & {
 
 /** driver.js config that tours may override; `showButtons` may also contain "finish". */
 type TourConfig = Omit<Config, "steps" | "onPopoverRender" | "onDestroyed" | "showButtons"> & {
+    /** Display name shown in the tour list. */
+    name: string
+    /** Whether the user has already completed this tour. */
+    isFinished: () => boolean
     /** default buttons for all steps, a step's own `showButtons` takes precedence */
     showButtons?: TourButton[]
     /** Label for the custom finish button and the final step's done button. */
     finishBtnText?: string
     /** Called only when the tour is completed, not when it is closed early. */
     onFinished?: () => void
+    /** Called when the tour is reset to unfinished. */
+    onReset?: () => void
 }
 
-/** key in a step's `data` that stores whether the step requested the finish button */
-const FINISH_BUTTON_DATA_KEY = "__showFinishButton"
+/** Public interface shared by the tour list and tour management actions. */
+export type Tour = {
+    name: string
+    isFinished: () => boolean
+    startTour: () => void
+    finishTour: () => void
+    resetTour: () => void
+}
+
+/** renders the popover of a step, receives whether the custom finish button should be shown */
+type PopoverRenderer = (popover: PopoverDOM, options: PopoverRenderOptions, showFinish: boolean) => void
+type PopoverDOM = Parameters<NonNullable<Config["onPopoverRender"]>>[0]
+type PopoverRenderOptions = Parameters<NonNullable<Config["onPopoverRender"]>>[1]
 
 /**
  * Removes the custom "finish" entry from a button list so it can be passed to driver.js.
@@ -62,19 +80,31 @@ function splitButtons(buttons: TourButton[] | undefined): {showButtons: AllowedB
 }
 
 /**
- * Converts a tour step into a driver.js step by moving the "finish" button from `showButtons` into the step `data`.
+ * Converts a tour step into a driver.js step by removing the "finish" button from `showButtons` and binding
+ * the step's finish button setting to its own popover render hook.
+ * The setting is bound per step because driver.js may not have updated its active step yet while rendering the popover.
  *
  * @param step tour step definition
+ * @param render shared popover renderer
+ * @param defaultShowFinish tour-wide default, used if the step does not define its own buttons
+ * @param isLastStep whether the step is the last one (its done button already finishes the tour)
  * @returns step that can be passed to driver.js
  */
-function toDriveStep(step: TourStep): DriveStep {
+function toDriveStep(step: TourStep, render: PopoverRenderer, defaultShowFinish: boolean, isLastStep: boolean): DriveStep {
     if (!step.popover) return step as DriveStep
     const {showButtons, showFinish} = splitButtons(step.popover.showButtons)
+    const stepOnPopoverRender = step.popover.onPopoverRender
+    const shouldShowFinish = !isLastStep && (showFinish ?? defaultShowFinish)
     return {
         ...step,
-        // only set when the step defines its own buttons, otherwise the tour-wide default applies
-        data: showFinish === undefined ? step.data : {...step.data, [FINISH_BUTTON_DATA_KEY]: showFinish},
-        popover: {...step.popover, showButtons},
+        popover: {
+            ...step.popover,
+            showButtons,
+            onPopoverRender: (popover, options) => {
+                render(popover, options, shouldShowFinish)
+                stepOnPopoverRender?.(popover, options)
+            },
+        },
     }
 }
 
@@ -182,9 +212,9 @@ function isVisible(element: Element): boolean {
  *
  * @param buildSteps callback returning the tour steps, receives helpers to create interactive steps
  * @param config optional driver.js config overriding the defaults
- * @returns object with a `startTour` function
+ * @returns tour metadata and controls
  */
-export function useTour(buildSteps: (helpers: TourStepHelpers) => TourStep[], config: TourConfig = {}) {
+export function useTour(buildSteps: (helpers: TourStepHelpers) => TourStep[], config: TourConfig): Tour {
     // must be called during setup, that's why it is not inside startTour
     const router = useRouter()
     const {t} = useI18n()
@@ -326,6 +356,31 @@ export function useTour(buildSteps: (helpers: TourStepHelpers) => TourStep[], co
             ...driverConfig
         } = config
         const {showButtons: defaultButtons, showFinish: defaultShowFinish = false} = splitButtons(configButtons)
+        const renderPopover: PopoverRenderer = (popover, options, showFinish) => {
+            // the popover is appended to body, outside of the Vuetify app, so it does not get the theme CSS variables
+            // copy the active theme class (v-theme--light / v-theme--dark) to the popover
+            const app = document.querySelector(".v-application")
+            const themeClass = app && Array.from(app.classList).find((className) => className.startsWith("v-theme--"))
+            if (themeClass) popover.wrapper.classList.add(themeClass)
+
+            // "finish" is not a driver.js button, so it is added manually if the step (or the tour default) requests it
+            // remove a button left over from a previous step first, the popover DOM may be reused between steps
+            popover.footerButtons.querySelectorAll(".driver-popover-finish-btn").forEach((button) => button.remove())
+            if (!showFinish) return
+
+            // Reuse Driver.js's next-button classes so the custom control matches its built-in buttons.
+            const finishButton = document.createElement("button")
+            finishButton.type = "button"
+            finishButton.className = `${popover.nextButton.className} driver-popover-finish-btn`
+            finishButton.textContent = finishBtnText
+            finishButton.addEventListener("click", () => {
+                finished = true
+                options.driver.destroy()
+            })
+            popover.footerButtons.append(finishButton)
+            popover.footer.style.display = "flex"
+        }
+        const steps = buildSteps(createStepHelpers())
         tour = driver({
             // defaults, can be overridden by the config of the specific tour
             showProgress: true,
@@ -340,32 +395,6 @@ export function useTour(buildSteps: (helpers: TourStepHelpers) => TourStep[], co
             doneBtnText: driverConfig.doneBtnText ?? finishBtnText,
             // always keep the tandoor-tour class used by tour.css for theming
             popoverClass: ["tandoor-tour", config.popoverClass].filter(Boolean).join(" "),
-            onPopoverRender: (popover, options) => {
-                // the popover is appended to body, outside of the Vuetify app, so it does not get the theme CSS variables
-                // copy the active theme class (v-theme--light / v-theme--dark) to the popover
-                const app = document.querySelector(".v-application")
-                const themeClass = app && Array.from(app.classList).find((className) => className.startsWith("v-theme--"))
-                if (themeClass) popover.wrapper.classList.add(themeClass)
-
-                // "finish" is not a driver.js button, so it is added manually if the step (or the tour default) requests it
-                // the last step is skipped because its done button already finishes the tour
-                const activeStep = options.driver.getActiveStep()
-                const shouldShowFinishButton = activeStep?.data?.[FINISH_BUTTON_DATA_KEY] ?? defaultShowFinish
-                if (!shouldShowFinishButton || options.driver.isLastStep()
-                    || popover.footerButtons.querySelector(".driver-popover-finish-btn")) return
-
-                // Reuse Driver.js's next-button classes so the custom control matches its built-in buttons.
-                const finishButton = document.createElement("button")
-                finishButton.type = "button"
-                finishButton.className = `${popover.nextButton.className} driver-popover-finish-btn`
-                finishButton.textContent = finishBtnText
-                finishButton.addEventListener("click", () => {
-                    finished = true
-                    options.driver.destroy()
-                })
-                popover.footerButtons.append(finishButton)
-                popover.footer.style.display = "flex"
-            },
             onNextClick: (element, step, options) => {
                 if (options.driver.isLastStep()) finished = true
                 if (configuredOnNextClick) configuredOnNextClick(element, step, options)
@@ -385,7 +414,7 @@ export function useTour(buildSteps: (helpers: TourStepHelpers) => TourStep[], co
                 if (finished) onFinished?.()
                 finished = false
             },
-            steps: buildSteps(createStepHelpers()).map(toDriveStep),
+            steps: steps.map((step, index) => toDriveStep(step, renderPopover, defaultShowFinish, index === steps.length - 1)),
         })
 
         // react to route changes while the tour is running
@@ -427,5 +456,37 @@ export function useTour(buildSteps: (helpers: TourStepHelpers) => TourStep[], co
         tour.drive()
     }
 
-    return {startTour}
+    function finishTour() {
+        if (tour?.isActive()) {
+            finished = true
+            tour.destroy()
+        } else {
+            config.onFinished?.()
+        }
+    }
+
+    function resetTour() {
+        if (tour?.isActive()) {
+            finished = false
+            tour.destroy()
+        }
+        config.onReset?.()
+    }
+
+    return {name: config.name, isFinished: config.isFinished, startTour, finishTour, resetTour}
+}
+
+/** Returns the tours available in the product and a helper to mark every unfinished tour complete. */
+export function useAllTours() {
+    const tours: Tour[] = [useCreateRecipeTour()]
+
+    function finishAllTours() {
+        tours.filter((tour) => !tour.isFinished()).forEach((tour) => tour.finishTour())
+    }
+
+    function resetAllTours() {
+        tours.filter((tour) => tour.isFinished()).forEach((tour) => tour.resetTour())
+    }
+
+    return {tours, finishAllTours, resetAllTours}
 }
