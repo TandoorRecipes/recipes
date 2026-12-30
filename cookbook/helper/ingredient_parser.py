@@ -16,6 +16,9 @@ _ALTERNATE_MEASUREMENT_PATTERNS = (
 )
 
 
+_RANGE_DASH_PATTERN = re.compile(r'(?<=\d)(\s*)[\u2010-\u2014\u2212](\s*)(?=\d)')
+
+
 class IngredientParser:
     request = None
     ignore_rules = False
@@ -175,6 +178,13 @@ class IngredientParser:
                 return primary, match['alternate']
         return ingredient, ''
 
+    @staticmethod
+    def _normalize_digits(text):
+        # only decimal digits (category Nd): unicodedata.digit would also turn superscripts like the 2 in m² into 2
+        text = ''.join(str(unicodedata.decimal(c)) if unicodedata.category(c) == 'Nd' else c for c in text)
+        # Arabic decimal separator between digits
+        return re.sub(r'(?<=\d)\u066b(?=\d)', '.', text)
+
     def parse(self, ingredient):
         """
         Main parsing function, takes an ingredient string (e.g. '1 l Water') and extracts amount, unit, food, ...
@@ -195,6 +205,11 @@ class IngredientParser:
 
         if len(ingredient) > 512:
             raise ValueError(f'cannot parse ingredients with more than 512 characters: \'{ingredient[:100]}...\'')
+
+        # fullwidth/Arabic-Indic digits would otherwise end up in the food name with amount 0
+        ingredient = self._normalize_digits(ingredient)
+        # "2–3 eggs" (en dash) would otherwise produce the unit "–3"
+        ingredient = _RANGE_DASH_PATTERN.sub(r'\1-\2', ingredient)
 
         # remove leading commas, dots and other symbols that typically do not occur at the start of an ingredient string
         ingredient = re.sub(r"^[,.\-_=+#*|\\/]+", "", ingredient)

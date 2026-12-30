@@ -75,6 +75,13 @@ def test_ingredient_parser(arg, u1_s1):
         "2L Wasser": (2, "L", "Wasser", ""),
         "1 (16 ounce) package dry lentils, rinsed": (1, "package", "dry lentils, rinsed", "16 ounce"),
         "2-3 c Water": (2, "c", "Water", "2-3"),
+        # scraped recipes write ranges with an en dash and Japanese/Arabic recipes use non-ASCII digits
+        "2–3 c Water": (2, "c", "Water", "2-3"),
+        "2 – 3 c Water": (2, "c", "Water", "2 - 3"),
+        "2—3 Eier": (2, None, "Eier", "2-3"),
+        "卵 ４個": (4, "個", "卵", ""),
+        "٢ كوب رز": (2, "كوب", "رز", ""),
+        "١٫٥ كوب رز": (1.5, "كوب", "رز", ""),
         "Pane (raffermo o secco) 80 g": (80, "g", "Pane", "raffermo o secco"),
         "1 Knoblauchzehe(n), gehackt oder gepresst": (1.0, None, 'Knoblauchzehe(n)', 'gehackt oder gepresst'),
         "1 Porreestange(n) , ca. 200 g": (1.0, None, 'Porreestange(n)', 'ca. 200 g'),  # leading space before comma
