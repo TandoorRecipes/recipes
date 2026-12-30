@@ -84,6 +84,13 @@ def test_url_import_sends_accept_header(u1_s1):
     assert 'Accept' in headers
 
 
+def test_json_ld_array_import(u1_s1):
+    data = [{'@context': 'https://schema.org', '@type': 'Recipe', 'name': 'Array Recipe', 'recipeIngredient': ['1 egg'], 'recipeInstructions': 'Cook it.'}]
+    response = u1_s1.post(reverse(IMPORT_SOURCE_URL), {'data': json.dumps(data)}, content_type='application/json')
+    assert response.status_code == 200
+    assert json.loads(response.content)['recipe']['name'] == 'Array Recipe'
+
+
 @pytest.mark.parametrize("arg", RECIPES, ids=[x['file'][0] for x in RECIPES])
 def test_recipe_import(arg, u1_s1):
     url = arg['url']
