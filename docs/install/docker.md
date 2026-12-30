@@ -177,18 +177,21 @@ ProxyPassReverse / http://localhost:8080/ # replace port
     Tandoor 2 does no longer build images for arm/v7 architectures. You can certainly get Tandoor working there but it has simply been to much effort to maintain these architectures over the past years
     to justify the continued support of this mostly deprecated platform. 
 
-!!!info
-    Always wait at least 2-3 minutes after the very first start, since migrations will take some time!
+!!! warning "Keep your database"
+    In the plain Docker Compose setup, `./postgresql` contains the PostgreSQL database.
+    Deleting this directory removes your stored data. See the [backup guide](../system/backup.md)
+    before making changes to an existing database.
 
+On first startup, allow at least 2–3 minutes for migrations. If Tandoor is still
+unavailable, run these commands from the directory containing your Compose file:
 
-If you're having issues with installing Tandoor on your Raspberry Pi or similar device,
-follow these instructions:
+```shell
+docker compose ps -a
+docker compose logs --tail=100 db_recipes web_recipes
+```
 
-- Stop all Tandoor containers (`docker-compose down`)
-- Delete local database folder (usually 'postgresql' in the same folder as your 'docker-compose.yml' file)
-- Start Tandoor containers again (`docker-compose up -d`)
-- Wait for at least 2-3 minutes and then check if everything is working now (migrations can take quite some time!)
-- If not, check logs of the web_recipes container with `docker logs <container_name>` and make sure that all migrations are indeed already done
+Check the database logs for startup errors and the web logs for migration progress.
+If migrations are still running, let them finish.
 
 ### Sub Path nginx config
 
