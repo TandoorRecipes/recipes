@@ -799,7 +799,7 @@
     "searchFilterObjectsAndHelp": "Recetas con todos los {type} seleccionados",
     "searchFilterObjectsAndNotHelp": "Excluir recetas con todos los {type} seleccionados",
     "searchFilterObjectsHelp": "Recetas con cualquiera de los {type} seleccionados",
-    "searchFilterObjectsOrNotHelp": "Solo recetas donde todos los alimentos (o sus sustitutos) están marcados como disponibles.",
+    "searchFilterOnHandHelp": "Solo recetas donde todos los alimentos (o sus sustitutos) están marcados como disponibles.",
     "search_create_help_text": "Crear una nueva receta directamente en Tandoor.",
     "search_import_help_text": "Importar una receta de un sitio web externo o aplicación.",
     "search_no_recipes": "¡No pudo encontrarse ninguna receta!",

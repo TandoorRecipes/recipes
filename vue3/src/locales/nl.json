@@ -837,7 +837,7 @@
     "searchFilterObjectsAndHelp": "Recepten met alle geselecteerde {type}",
     "searchFilterObjectsAndNotHelp": "Recepten uitsluiten met alle geselecteerde {type}",
     "searchFilterObjectsHelp": "Recepten met elk van de geselecteerde {type}",
-    "searchFilterObjectsOrNotHelp": "Alleen recepten waarin alle voedingsmiddelen (of hun alternatieven) als ‘op voorraad’ zijn gemarkeerd.",
+    "searchFilterOnHandHelp": "Alleen recepten waarin alle voedingsmiddelen (of hun alternatieven) als ‘op voorraad’ zijn gemarkeerd.",
     "search_create_help_text": "Maak direct een nieuw recept in Tandoor.",
     "search_import_help_text": "Importeer een recept van een externe website of applicatie.",
     "search_no_recipes": "Er zijn geen recepten gevonden!",

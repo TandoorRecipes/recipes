@@ -818,7 +818,7 @@
   "searchFilterObjectsAndHelp": "Рецепты со всеми выбранными {type}",
   "searchFilterObjectsAndNotHelp": "Исключить рецепты со всеми выбранными {type}",
   "searchFilterObjectsHelp": "Рецепты с любым из выбранных {type}",
-  "searchFilterObjectsOrNotHelp": "Только рецепты, где все продукты (или их заменители) отмечены как имеющиеся в наличии.",
+  "searchFilterOnHandHelp": "Только рецепты, где все продукты (или их заменители) отмечены как имеющиеся в наличии.",
   "search_create_help_text": "Создать новый рецепт непосредственно в Tandoor.",
   "search_import_help_text": "Импортировать рецепт с внешнего веб-сайта или приложения.",
   "search_no_recipes": "Не удалось найти ни одного рецепта!",

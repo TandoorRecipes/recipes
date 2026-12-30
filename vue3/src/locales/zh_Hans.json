@@ -877,7 +877,7 @@
     "searchFilterCreatedByHelp": "所选用户创建的食谱。",
     "searchFilterObjectsAndHelp": "包含所有选定{type}的食谱",
     "searchFilterObjectsAndNotHelp": "排除包含所有选定{type}的食谱",
-    "searchFilterObjectsOrNotHelp": "仅包含所有食材（或其替代品）标记为手头有的食谱。",
+    "searchFilterOnHandHelp": "仅包含所有食材（或其替代品）标记为手头有的食谱。",
     "searchFilterObjectsHelp": "包含任意选定{type}的食谱",
     "seconds": "秒",
     "to_navigate": "导航",
