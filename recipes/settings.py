@@ -174,6 +174,10 @@ HCAPTCHA_SECRET = os.getenv('HCAPTCHA_SECRET', '')
 
 FDC_API_KEY = os.getenv('FDC_API_KEY', 'DEMO_KEY')
 
+MEILISEARCH_URL = os.getenv('MEILISEARCH_URL', '')
+MEILI_MASTER_KEY = os.getenv('MEILI_MASTER_KEY', '')
+MEILISEARCH_INDEX = os.getenv('MEILISEARCH_INDEX', 'recipes')
+
 AI_RATELIMIT = os.getenv('AI_RATELIMIT', '60/hour')
 AI_ALLOWED_URLS = extract_comma_list('AI_ALLOWED_URLS')
 

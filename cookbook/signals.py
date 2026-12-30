@@ -4,15 +4,16 @@ from django.conf import settings
 from django.contrib.auth.models import User
 from django.contrib.postgres.search import SearchVector
 from django.core.cache import caches
-from django.db.models.signals import post_delete, post_save, pre_save
+from django.db.models.signals import m2m_changed, post_delete, post_save, pre_delete, pre_save
 from django.dispatch import receiver
 from django.utils import translation
 from django_scopes import scopes_disabled
 
+from cookbook.helper import meilisearch_helper
 from cookbook.helper.cache_helper import CacheHelper
 from cookbook.helper.unit_conversion_helper import UnitConversionHelper
 from cookbook.managers import DICTIONARY
-from cookbook.models import Food, PropertyType, Recipe, SearchFields, SearchPreference, Step, Unit, UserPreference, UserSpace
+from cookbook.models import Food, Ingredient, Keyword, PropertyType, Recipe, SearchFields, SearchPreference, Step, Unit, UserPreference, UserSpace
 
 SQLITE = True
 if settings.DATABASES['default']['ENGINE'] == 'django.db.backends.postgresql':
@@ -165,3 +166,48 @@ def invalidate_household_cache_on_save(sender, instance=None, **kwargs):
 def invalidate_household_cache_on_delete(sender, instance=None, **kwargs):
     if instance and instance.household_id:
         caches['default'].delete(f'household_user_ids_{instance.space_id}_{instance.household_id}')
+
+
+def _meili_recipe_ids(model, pks):
+    """Ids of the recipes affected by a change to the given objects."""
+    lookups = {
+        Step: 'steps__in',
+        Ingredient: 'steps__ingredients__in',
+        Keyword: 'keywords__in',
+        Food: 'steps__ingredients__food__in',
+        Unit: 'steps__ingredients__unit__in',
+    }
+    if model is Recipe:
+        return set(pks)
+    with scopes_disabled():
+        return set(Recipe.objects.filter(**{lookups[model]: pks}).values_list('id', flat=True))
+
+
+@receiver(post_save, sender=Recipe)
+@receiver(post_delete, sender=Recipe)
+@receiver(post_save, sender=Step)
+@receiver(pre_delete, sender=Step)
+@receiver(post_save, sender=Ingredient)
+@receiver(pre_delete, sender=Ingredient)
+@receiver(post_save, sender=Keyword)
+@receiver(pre_delete, sender=Keyword)
+@receiver(post_save, sender=Food)
+@receiver(post_save, sender=Unit)
+@receiver(pre_delete, sender=Unit)
+def meilisearch_queue_on_change(sender, instance=None, created=False, **kwargs):
+    # newly created related objects are not linked to a recipe yet, m2m_changed picks them up
+    if not meilisearch_helper.enabled() or not instance or (created and sender is not Recipe):
+        return
+    meilisearch_helper.queue_recipes(_meili_recipe_ids(sender, [instance.pk]))
+
+
+@receiver(m2m_changed, sender=Recipe.keywords.through)
+@receiver(m2m_changed, sender=Recipe.steps.through)
+@receiver(m2m_changed, sender=Step.ingredients.through)
+def meilisearch_queue_on_m2m_change(sender, instance=None, action=None, model=None, pk_set=None, **kwargs):
+    if not meilisearch_helper.enabled() or action not in ('post_add', 'post_remove', 'pre_clear'):
+        return
+    ids = _meili_recipe_ids(type(instance), [instance.pk])
+    if pk_set:
+        ids |= _meili_recipe_ids(model, pk_set)
+    meilisearch_helper.queue_recipes(ids)

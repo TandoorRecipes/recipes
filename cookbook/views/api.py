@@ -66,6 +66,7 @@ from treebeard.exceptions import InvalidMoveToDescendant, InvalidPosition, PathO
 
 from cookbook.connectors.connector_manager import ConnectorManager, ActionType
 from cookbook.forms import ImportForm, ImportExportBase
+from cookbook.helper import meilisearch_helper
 from cookbook.helper import recipe_url_import as helper
 from cookbook.helper.HelperFunctions import str2bool, safe_request
 from cookbook.helper.ai_helper import can_perform_ai_request, AiCallbackHandler, build_ai_request, strip_json_fences
@@ -2046,6 +2047,10 @@ class RecipeViewSet(LoggingMixin, viewsets.ModelViewSet, DeleteRelationMixing):
             if 'show_ingredient_overview' in serializer.validated_data and serializer.validated_data['show_ingredient_overview'] is not None:
                 recipes.update(show_ingredient_overview=serializer.validated_data['show_ingredient_overview'])
 
+            # bulk updates above bypass model signals, so sync the search index explicitly
+            if meilisearch_helper.enabled():
+                meilisearch_helper.queue_recipes(safe_recipe_ids)
+
             return Response({}, 200)
 
         return Response(serializer.errors, 400)
@@ -3329,6 +3334,7 @@ class ServerSettingsViewSet(viewsets.GenericViewSet):
         s['force_theme_from_space'] = settings.FORCE_THEME_FROM_SPACE
         s['enable_signup'] = settings.ENABLE_SIGNUP
         s['socialaccount_only'] = settings.SOCIALACCOUNT_ONLY
+        s['meilisearch'] = bool(settings.MEILISEARCH_URL)
 
         # include the settings handled by the space
         space = None

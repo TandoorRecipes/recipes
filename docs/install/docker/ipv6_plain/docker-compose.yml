@@ -27,9 +27,24 @@ services:
     depends_on:
       db_recipes:
         condition: service_healthy
+      meilisearch:
+        condition: service_started
     networks:
       tandoor:
         ipv6_address: ${IPV6_PREFIX:?NO_IPV6_PREFIX}::3
+
+  meilisearch:
+    image: getmeili/meilisearch:v1.60.2
+    restart: always
+    env_file:
+      - ./.env
+    environment:
+      - MEILI_NO_ANALYTICS=true
+    volumes:
+      - ./meilisearch:/meili_data
+    networks:
+      tandoor:
+        ipv6_address: ${IPV6_PREFIX:?NO_IPV6_PREFIX}::5
 
   nginx_recipes:
     image: nginx:mainline-alpine

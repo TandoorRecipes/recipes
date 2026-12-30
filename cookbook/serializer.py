@@ -25,6 +25,7 @@ from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.fields import IntegerField
 from rest_framework.status import HTTP_403_FORBIDDEN
 
+from cookbook.helper import meilisearch_helper
 from cookbook.helper.CustomStorageClass import CachedS3Boto3Storage
 from cookbook.helper.HelperFunctions import str2bool, is_safe_url
 from cookbook.helper.ai_helper import get_monthly_token_usage
@@ -799,13 +800,19 @@ class SearchPreferenceSerializer(WritableNestedModelSerializer):
     istartswith = SearchFieldsSerializer(many=True, allow_null=True, required=False)
     trigram = SearchFieldsSerializer(many=True, allow_null=True, required=False)
     fulltext = SearchFieldsSerializer(many=True, allow_null=True, required=False)
+    meilisearch = SearchFieldsSerializer(many=True, allow_null=True, required=False)
+
+    def validate_search(self, value):
+        if value == SearchPreference.MEILISEARCH and not meilisearch_helper.enabled():
+            raise ValidationError('Meilisearch is not configured on this server.')
+        return value
 
     def create(self, validated_data):
         raise ValidationError('Cannot create using this endpoint')
 
     class Meta:
         model = SearchPreference
-        fields = ('user', 'search', 'lookup', 'unaccent', 'icontains', 'istartswith', 'trigram', 'fulltext', 'trigram_threshold')
+        fields = ('user', 'search', 'lookup', 'unaccent', 'icontains', 'istartswith', 'trigram', 'fulltext', 'meilisearch', 'trigram_threshold')
         read_only_fields = ('user',)
 
 
@@ -2313,6 +2320,7 @@ class ServerSettingsSerializer(serializers.Serializer):
     force_theme_from_space = serializers.IntegerField()
     enable_signup = serializers.BooleanField()
     socialaccount_only = serializers.BooleanField()
+    meilisearch = serializers.BooleanField()
 
     logo_color_32 = serializers.ImageField(default=None)
     logo_color_128 = serializers.CharField(default=None)

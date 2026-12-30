@@ -19,9 +19,22 @@ services:
       - ./mediafiles:/opt/recipes/mediafiles
     depends_on:
       - db_recipes
+      - meilisearch
     networks:
       - default
       - nginx-proxy
+
+  meilisearch:
+    restart: always
+    image: getmeili/meilisearch:v1.60.2
+    env_file:
+      - ./.env
+    environment:
+      - MEILI_NO_ANALYTICS=true
+    volumes:
+      - ./meilisearch:/meili_data
+    networks:
+      - default
 
 networks:
   default:

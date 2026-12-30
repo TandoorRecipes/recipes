@@ -18,13 +18,15 @@
  * * `phrase` - Phrase
  * * `websearch` - Web
  * * `raw` - Raw
+ * * `meilisearch` - Meilisearch
  * @export
  */
 export const SearchEnum = {
     Plain: 'plain',
     Phrase: 'phrase',
     Websearch: 'websearch',
-    Raw: 'raw'
+    Raw: 'raw',
+    Meilisearch: 'meilisearch'
 } as const;
 export type SearchEnum = typeof SearchEnum[keyof typeof SearchEnum];
 
