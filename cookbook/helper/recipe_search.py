@@ -244,8 +244,8 @@ class RecipeSearch:
             qs = qs.with_last_viewed(user, space)
         if _sort_includes(orderby, 'favorite'):
             qs = qs.with_favorite(user, space)
-        if _sort_includes(orderby, 'times_cooked'):  # <- Added "time_cooked"
-            qs = qs.with_times_cooked(user, space)
+        if _sort_includes(orderby, 'times_cooked'):
+            qs = qs.with_favorite(user, space).alias(times_cooked=F('favorite'))
         if params.num_recent:
             qs = qs.with_recent(user, space, params.num_recent)
         if params.new:
