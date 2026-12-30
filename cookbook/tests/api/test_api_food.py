@@ -3,6 +3,8 @@ import json
 import pytest
 from django.contrib import auth
 from django.core.cache import caches
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django_scopes import scope, scopes_disabled
 from pytest_factoryboy import LazyFixture, register
@@ -813,3 +815,32 @@ def test_batch_update_shopping_lists(u1_s1, space_1, space_2):
 
     with scopes_disabled():
         assert food1.shopping_lists.count() == 0
+
+
+def test_list_query_count_does_not_grow_with_foods(u1_s1, space_1, django_assert_max_num_queries):
+    user1 = auth.get_user(u1_s1)
+    with scopes_disabled():
+        FoodFactory(space=space_1)
+    u1_s1.get(reverse(LIST_URL))
+    with CaptureQueriesContext(connection) as one_food:
+        u1_s1.get(reverse(LIST_URL))
+
+    with scopes_disabled():
+        for food in FoodFactory.create_batch(5, space=space_1):
+            food.onhand_users.add(user1)
+    with django_assert_max_num_queries(len(one_food)):
+        response = json.loads(u1_s1.get(reverse(LIST_URL)).content)
+    assert response['count'] == 6
+    assert sum(food['food_onhand'] for food in response['results']) == 5
+
+
+def test_substitute_onhand(obj_1, obj_2, u1_s1):
+    with scopes_disabled():
+        obj_1.substitute.add(obj_2)
+    assert json.loads(u1_s1.get(reverse(DETAIL_URL, args={obj_1.id})).content)['substitute_onhand'] is False
+    assert json.loads(u1_s1.get(reverse(DETAIL_URL, args={obj_2.id})).content)['substitute_onhand'] is False
+
+    with scopes_disabled():
+        obj_2.onhand_users.add(auth.get_user(u1_s1))
+    assert json.loads(u1_s1.get(reverse(DETAIL_URL, args={obj_1.id})).content)['substitute_onhand'] is True
+    assert json.loads(u1_s1.get(reverse(DETAIL_URL, args={obj_2.id})).content)['substitute_onhand'] is False
