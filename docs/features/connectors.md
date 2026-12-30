@@ -18,38 +18,26 @@ for the configuration please see [Configuration](https://docs.tandoor.dev/system
 
 ### HomeAssistant
 
-The current HomeAssistant connector supports the following features:
-1. Push newly created shopping list items.
-2. Pushes all shopping list items if a recipe is added to the shopping list.
-3. Removed todo's from HomeAssistant IF they are unchanged and are removed through TandoorRecipes.
+Syncs your shopping list one-way to a HomeAssistant todo list:
 
-#### How to configure:
+- **Created:** adds the item, including entries added from a recipe.
+- **Deleted:** removes the item, if it was not renamed in HomeAssistant.
+- **Updated:** does nothing.
 
-Step 1:
-1. Generate a HomeAssistant Long-Lived Access Tokens
-![Profile Page](https://github.com/TandoorRecipes/recipes/assets/7824786/15ebeec5-5be3-48db-97d1-c698405db533)
-2. Get/create a todo list entry you want to sync too.
-![Todos Viewer](https://github.com/TandoorRecipes/recipes/assets/7824786/506c4c34-3d40-48ae-a80c-e50374c5c618)
-3. Create a Home Assistant connector and fill in the required fields:
+#### How to configure
 
-- **URL:** Enter your Home Assistant URL **including the `/api` suffix**.
-  Example:
-  ```
-  http://homeassistant.local:8123/api
-  ```
-  or
-  ```
-  https://homeassistant.example.com/api
-  ```
+1. In HomeAssistant, generate a Long-Lived Access Token on your profile page.
+    ![Profile Page](https://github.com/TandoorRecipes/recipes/assets/7824786/15ebeec5-5be3-48db-97d1-c698405db533)
+2. In HomeAssistant, get or create the todo list you want to sync to.
+    ![Todos Viewer](https://github.com/TandoorRecipes/recipes/assets/7824786/506c4c34-3d40-48ae-a80c-e50374c5c618)
+3. In Tandoor, create a HomeAssistant connector under **Database** → **Connectors**:
+    - **Url:** including the `/api` suffix, e.g. `http://homeassistant.local:8123/api`.
+    - **Access Token:** the token from step 1.
+    - **Todo entity:** the full entity ID, e.g. `todo.shopping`.
+    - **Events:** all disabled by default, enable the ones you want to sync.
 
-- **Access Token:** Paste the Long-Lived Access Token created in Step 1.
-
-- **Name of Todo List:** Enter the full Home Assistant todo entity ID (for example, `todo.shopping`), not just the display name (`shopping`).
-
-![New Connector Config](...)
-!!! note
-    Recent versions of the Home Assistant connector UI no longer explicitly mention adding `/api` to the URL. Make sure the URL includes `/api`, otherwise the connector will not work.
-
-    The **Name of Todo List** field expects the full entity ID (for example, `todo.shopping`) rather than only the list name.
-4. ???
-5. Profit
+<!-- prettier-ignore -->
+!!! warning
+    If your HomeAssistant URL resolves to a local network address, the server administrator must list its host in
+    [`DANGEROUS_ALLOWED_LOCAL_NETWORK_HOSTS`](../system/configuration.md#local-network-requests), e.g.
+    `DANGEROUS_ALLOWED_LOCAL_NETWORK_HOSTS=homeassistant.local:8123`.

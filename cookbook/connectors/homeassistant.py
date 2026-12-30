@@ -1,11 +1,14 @@
+import asyncio
 import logging
 from logging import Logger
 from typing import Dict, Tuple
 from urllib.parse import urljoin
 
-from aiohttp import request, ClientResponseError
+from requests import HTTPError
+from requests_hardened.ip_filter import InvalidIPAddress
 
 from cookbook.connectors.connector import Connector, ShoppingListEntryDTO
+from cookbook.helper.HelperFunctions import safe_request
 from cookbook.models import ConnectorConfig
 
 
@@ -28,9 +31,13 @@ class HomeAssistant(Connector):
             "Authorization": f"Bearer {self._config.token}",
             "Content-Type": "application/json"
         }
-        async with request(method, urljoin(self._config.url, path), headers=headers, json=data) as response:
-            response.raise_for_status()
-            return await response.json()
+        try:
+            response = await asyncio.to_thread(safe_request, method, urljoin(self._config.url, path), headers=headers, json=data)
+        except InvalidIPAddress:
+            self._logger.warning(f"refusing to connect to {self._config.url}, it resolves to a local network address that is not listed in DANGEROUS_ALLOWED_LOCAL_NETWORK_HOSTS")
+            raise
+        response.raise_for_status()
+        return response.json()
 
     async def on_shopping_list_entry_created(self, shopping_list_entry: ShoppingListEntryDTO) -> None:
         if not self._config.on_shopping_list_entry_created_enabled:
@@ -50,8 +57,10 @@ class HomeAssistant(Connector):
 
         try:
             await self.homeassistant_api_call("POST", "services/todo/add_item", data)
-        except ClientResponseError as err:
-            self._logger.warning(f"received an exception from the api: {err.request_info.url=}, {err.request_info.method=}, {err.status=}, {err.message=}, {type(err)=}")
+        except HTTPError as err:
+            self._logger.warning(
+                f"received an exception from the api: {err.request.url=}, {err.request.method=}, {err.response.status_code=}, {err.response.reason=}, {type(err)=}"
+            )
 
     async def on_shopping_list_entry_updated(self, shopping_list_entry: ShoppingListEntryDTO) -> None:
         if not self._config.on_shopping_list_entry_updated_enabled:
@@ -73,9 +82,9 @@ class HomeAssistant(Connector):
 
         try:
             await self.homeassistant_api_call("POST", "services/todo/remove_item", data)
-        except ClientResponseError as err:
+        except HTTPError as err:
             # This error will always trigger if the item is not present/found
-            self._logger.debug(f"received an exception from the api: {err.request_info.url=}, {err.request_info.method=}, {err.status=}, {err.message=}, {type(err)=}")
+            self._logger.debug(f"received an exception from the api: {err.request.url=}, {err.request.method=}, {err.response.status_code=}, {err.response.reason=}, {type(err)=}")
 
     async def close(self) -> None:
         pass

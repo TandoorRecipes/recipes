@@ -562,6 +562,21 @@ DISABLE_EXTERNAL_CONNECTORS=0  # Default 0 (false), set to 1 (true) to disable c
 EXTERNAL_CONNECTORS_QUEUE_SIZE=100  # Defaults to 100, set to any number >1
 ```
 
+#### Local Network Requests
+
+Tandoor blocks outgoing requests to local and other non-public IP addresses (recipe import, images, connectors, ...)
+to prevent SSRF. To allow specific hosts, e.g. a HomeAssistant instance, list them as `host` (any port) or `host:port`.
+AI providers use [`AI_ALLOWED_URLS`](#ai-integration) instead.
+
+!!! danger
+    **Anyone with an account**, not only admins, can make Tandoor send requests to the listed hosts.
+    Only list hosts that are safe to be reached this way.
+
+> default `[]`
+```env
+DANGEROUS_ALLOWED_LOCAL_NETWORK_HOSTS=homeassistant.local:8123,192.168.1.10:8123
+```
+
 ### Debugging/Development settings
 
 !!! warning
