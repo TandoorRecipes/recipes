@@ -2409,8 +2409,23 @@ class StepExportSerializer(WritableNestedModelSerializer):
         fields = ('name', 'instruction', 'ingredients', 'time', 'order', 'show_as_header', 'show_ingredients_table')
 
 
+class PropertyTypeExportSerializer(PropertyTypeSerializer):
+    class Meta:
+        model = PropertyType
+        fields = ('name', 'unit', 'description', 'order', 'fdc_id')
+
+
+class PropertyExportSerializer(PropertySerializer):
+    property_type = PropertyTypeExportSerializer()
+
+    class Meta:
+        model = Property
+        fields = ('property_amount', 'property_type')
+
+
 class RecipeExportSerializer(WritableNestedModelSerializer):
     nutrition = NutritionInformationSerializer(allow_null=True, required=False)
+    properties = PropertyExportSerializer(many=True, required=False)
     steps = StepExportSerializer(many=True)
     keywords = KeywordExportSerializer(many=True)
 
@@ -2425,7 +2440,7 @@ class RecipeExportSerializer(WritableNestedModelSerializer):
         model = Recipe
         fields = (
             'name', 'description', 'keywords', 'steps', 'working_time',
-            'waiting_time', 'internal', 'nutrition', 'servings', 'servings_text', 'source_url',
+            'waiting_time', 'internal', 'nutrition', 'properties', 'servings', 'servings_text', 'source_url',
         )
 
     def create(self, validated_data):
