@@ -770,7 +770,7 @@ class UserPreferenceSerializer(WritableNestedModelSerializer):
             'mealplan_autoinclude_related', 'mealplan_autoexclude_onhand', 'shopping_recent_days',
             'csv_delim', 'csv_prefix', 'shopping_update_food_lists', 'default_meal_type', 'default_meal_type_id',
             'filter_to_supermarket', 'shopping_add_onhand', 'left_handed', 'show_step_ingredients',
-            'tour_create_recipe', 'tour_import_recipe', 'food_children_exist'
+            'tour_create_recipe', 'tour_import_recipe', 'tour_invite_user', 'food_children_exist'
         )
         read_only_fields = ('user',)
 

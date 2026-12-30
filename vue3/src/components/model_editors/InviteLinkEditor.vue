@@ -12,7 +12,7 @@
         :editing-object="editingObj">
         <v-card-text>
             <v-form :disabled="loading">
-                <user-group-input v-model="editingObj.group"></user-group-input>
+                <user-group-input v-model="editingObj.group" :set-default="false"></user-group-input>
 
                 <v-model-select model="Household" :hint="$t('Optional')" persistent-hint v-model="editingObj.household" create></v-model-select>
                 <v-text-field :label="$t('Email')" v-model="editingObj.email" :hint="$t('InviteLinkEmailHelp')" persistent-hint class="mt-2"></v-text-field>
@@ -38,7 +38,7 @@
 <script setup lang="ts">
 
 import {VDateInput} from 'vuetify/labs/VDateInput' //TODO remove once component is out of labs
-import {onMounted, PropType, ref, watch} from "vue";
+import {nextTick, onMounted, PropType, ref, watch} from "vue";
 import {ApiApi, Group, InviteLink} from "@/openapi";
 import {ErrorMessageType, MessageType, useMessageStore} from "@/stores/MessageStore"
 import {DateTime} from "luxon";

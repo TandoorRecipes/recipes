@@ -70,13 +70,8 @@ export function useImportRecipeTour() {
         name: t("Import Recipe"),
         icon: "$import",
         isFinished: () => !!userPreferenceStore.userSettings.tourImportRecipe,
-        onFinished: () => {
-            userPreferenceStore.userSettings.tourImportRecipe = true
-            userPreferenceStore.updateUserSettings(true)
-        },
-        onReset: () => {
-            userPreferenceStore.userSettings.tourImportRecipe = false
-            userPreferenceStore.updateUserSettings(true)
+        setFinished: (finished: boolean) => {
+            userPreferenceStore.userSettings.tourImportRecipe = finished
         },
     })
 }

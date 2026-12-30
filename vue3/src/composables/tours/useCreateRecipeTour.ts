@@ -80,13 +80,8 @@ export function useCreateRecipeTour() {
         name: t("Create Recipe"),
         icon: "$recipes",
         isFinished: () => !!userPreferenceStore.userSettings.tourCreateRecipe,
-        onFinished: () => {
-            userPreferenceStore.userSettings.tourCreateRecipe = true
-            userPreferenceStore.updateUserSettings(true)
-        },
-        onReset: () => {
-            userPreferenceStore.userSettings.tourCreateRecipe = false
-            userPreferenceStore.updateUserSettings(true)
+        setFinished: (finished: boolean) => {
+            userPreferenceStore.userSettings.tourCreateRecipe = finished
         },
     })
 }

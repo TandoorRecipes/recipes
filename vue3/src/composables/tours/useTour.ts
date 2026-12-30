@@ -3,8 +3,10 @@ import "driver.js/dist/driver.css"
 import "./tour.css"
 import {useRouter, type RouteLocationRaw} from "vue-router"
 import {useI18n} from "vue-i18n"
+import {useUserPreferenceStore} from "@/stores/UserPreferenceStore"
 import {useCreateRecipeTour} from "./useCreateRecipeTour"
 import {useImportRecipeTour} from "./useImportRecipeTour"
+import {useManageSpaceTour} from "./useManageSpaceTour"
 
 /** Step lifecycle hooks returned by the step helpers, meant to be spread into a `DriveStep`. */
 type TourStepCallbacks = Pick<DriveStep, "onHighlighted" | "onDeselected">
@@ -48,10 +50,8 @@ type TourConfig = Omit<Config, "steps" | "onPopoverRender" | "onDestroyed" | "sh
     showButtons?: TourButton[]
     /** Label for the custom finish button and the final step's done button. */
     finishBtnText?: string
-    /** Called only when the tour is completed, not when it is closed early. */
-    onFinished?: () => void
-    /** Called when the tour is reset to unfinished. */
-    onReset?: () => void
+    /** Updates the tour's completion state locally without persisting it. */
+    setFinished: (finished: boolean) => void
 }
 
 /** Public interface shared by the tour list and tour management actions. */
@@ -60,8 +60,8 @@ export type Tour = {
     icon?: string
     isFinished: () => boolean
     startTour: () => void
-    finishTour: () => void
-    resetTour: () => void
+    finishTour: (persist?: boolean) => void
+    resetTour: (persist?: boolean) => void
 }
 
 /** renders the popover of a step, receives whether the custom finish button should be shown */
@@ -98,12 +98,15 @@ function toDriveStep(step: TourStep, render: PopoverRenderer, defaultShowFinish:
     if (!step.popover) return step as DriveStep
     const {showButtons, showFinish} = splitButtons(step.popover.showButtons)
     const stepOnPopoverRender = step.popover.onPopoverRender
-    const shouldShowFinish = !isLastStep && (showFinish ?? defaultShowFinish)
+    const requestsFinish = showFinish ?? defaultShowFinish
+    const shouldShowFinish = !isLastStep && requestsFinish
+    // on the last step driver.js renders its next button as the done button, use it as the finish button
+    const driverButtons = isLastStep && showFinish && showButtons && !showButtons.includes("next") ? [...showButtons, "next" as const] : showButtons
     return {
         ...step,
         popover: {
             ...step.popover,
-            showButtons,
+            showButtons: driverButtons,
             onPopoverRender: (popover, options) => {
                 render(popover, options, shouldShowFinish)
                 stepOnPopoverRender?.(popover, options)
@@ -222,8 +225,10 @@ export function useTour(buildSteps: (helpers: TourStepHelpers) => TourStep[], co
     // must be called during setup, that's why it is not inside startTour
     const router = useRouter()
     const {t} = useI18n()
+    const userPreferenceStore = useUserPreferenceStore()
     let tour: Driver | undefined
     let finished = false
+    let persistOnFinish = true
     let removeAfterEach: (() => void) | undefined
     // navigation that was triggered by the user from within the tour and should not close it
     let expectedNavigation: (NavigationStepOptions & {stepIndex: number | undefined}) | undefined
@@ -346,6 +351,7 @@ export function useTour(buildSteps: (helpers: TourStepHelpers) => TourStep[], co
      */
     function startTour() {
         finished = false
+        persistOnFinish = true
         tour?.destroy()
         expectedNavigation = undefined
         const {
@@ -354,7 +360,7 @@ export function useTour(buildSteps: (helpers: TourStepHelpers) => TourStep[], co
             prevBtnText = t("Back"),
             progressText = t("Tour_Progress", {current: "{{current}}", total: "{{total}}"}),
             showButtons: configButtons,
-            onFinished,
+            setFinished,
             icon,
             onNextClick: configuredOnNextClick,
             onDoneClick: configuredOnDoneClick,
@@ -416,8 +422,12 @@ export function useTour(buildSteps: (helpers: TourStepHelpers) => TourStep[], co
                 removeAfterEach?.()
                 removeAfterEach = undefined
                 expectedNavigation = undefined
-                if (finished) onFinished?.()
+                if (finished) {
+                    setFinished(true)
+                    if (persistOnFinish) userPreferenceStore.updateUserSettings(true)
+                }
                 finished = false
+                persistOnFinish = true
             },
             steps: steps.map((step, index) => toDriveStep(step, renderPopover, defaultShowFinish, index === steps.length - 1)),
         })
@@ -455,43 +465,58 @@ export function useTour(buildSteps: (helpers: TourStepHelpers) => TourStep[], co
             }
 
             // any other navigation means the user left the tour, so close it
+            if (to.path === _from.path) return
             expectedNavigation = undefined
             activeTour.destroy()
         })
         tour.drive()
     }
 
-    function finishTour() {
+    function finishTour(persist = true) {
+        config.setFinished(true)
         if (tour?.isActive()) {
             finished = true
+            persistOnFinish = persist
             tour.destroy()
         } else {
-            config.onFinished?.()
+            if (persist) userPreferenceStore.updateUserSettings(true)
         }
     }
 
-    function resetTour() {
+    function resetTour(persist = true) {
+        config.setFinished(false)
         if (tour?.isActive()) {
             finished = false
             tour.destroy()
         }
-        config.onReset?.()
+        if (persist) userPreferenceStore.updateUserSettings(true)
     }
 
     return {name: config.name, icon: config.icon, isFinished: config.isFinished, startTour, finishTour, resetTour}
 }
 
-/** Returns the tours available in the product and a helper to mark every unfinished tour complete. */
+/** Returns the tours available in the product and helpers to update their completion states in bulk. */
 export function useAllTours() {
-    const tours: Tour[] = [useCreateRecipeTour(), useImportRecipeTour()]
+    const userPreferenceStore = useUserPreferenceStore()
+    const tours: Tour[] = [useCreateRecipeTour(), useImportRecipeTour(), useManageSpaceTour()]
 
     function finishAllTours() {
-        tours.filter((tour) => !tour.isFinished()).forEach((tour) => tour.finishTour())
+        const unfinishedTours = tours.filter((tour) => !tour.isFinished())
+        if (!unfinishedTours.length) return
+        unfinishedTours.forEach((tour) => tour.finishTour(false))
+        userPreferenceStore.updateUserSettings(true)
+    }
+
+    function allToursFinished() {
+        return tours.every((tour) => tour.isFinished())
     }
 
     function resetAllTours() {
-        tours.filter((tour) => tour.isFinished()).forEach((tour) => tour.resetTour())
+        const finishedTours = tours.filter((tour) => tour.isFinished())
+        if (!finishedTours.length) return
+        finishedTours.forEach((tour) => tour.resetTour(false))
+        userPreferenceStore.updateUserSettings(true)
     }
 
-    return {tours, finishAllTours, resetAllTours}
+    return {tours, allToursFinished, finishAllTours, resetAllTours}
 }

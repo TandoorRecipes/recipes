@@ -28,6 +28,7 @@ import {onMounted, ref} from "vue";
 
 const props = defineProps({
     multiple: {type: Boolean, default: false},
+    setDefault: {type: Boolean, default: true}
 })
 
 const groups = ref([] as Group[])
@@ -42,7 +43,7 @@ function loadGroups() {
 
     api.apiGroupList().then(r => {
         groups.value = r
-        if (!model.value) {
+        if (!model.value && props.setDefault) {
             model.value = groups.value[0]
         }
     }).catch(err => {

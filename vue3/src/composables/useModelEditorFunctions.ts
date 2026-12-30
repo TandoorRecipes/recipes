@@ -30,6 +30,7 @@ export function useModelEditorFunctions<T>(modelName: EditorSupportedModels, emi
      */
     watch(() => editingObj.value, (newValue, oldValue) => {
         if (Object.keys(oldValue).length > 0 && setupComplete.value) {
+            console.log('editing object changed', oldValue, newValue,)
             editingObjChanged.value = true
         }
     }, {deep: true})

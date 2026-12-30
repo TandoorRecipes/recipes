@@ -260,6 +260,12 @@ export interface UserPreference {
      * @type {boolean}
      * @memberof UserPreference
      */
+    tourInviteUser?: boolean;
+    /**
+     *
+     * @type {boolean}
+     * @memberof UserPreference
+     */
     readonly foodChildrenExist: boolean;
 }
 
@@ -317,6 +323,7 @@ export function UserPreferenceFromJSONTyped(json: any, ignoreDiscriminator: bool
         'showStepIngredients': json['show_step_ingredients'] == null ? undefined : json['show_step_ingredients'],
         'tourCreateRecipe': json['tour_create_recipe'] == null ? undefined : json['tour_create_recipe'],
         'tourImportRecipe': json['tour_import_recipe'] == null ? undefined : json['tour_import_recipe'],
+        'tourInviteUser': json['tour_invite_user'] == null ? undefined : json['tour_invite_user'],
         'foodChildrenExist': json['food_children_exist'],
     };
 }
@@ -360,6 +367,7 @@ export function UserPreferenceToJSONTyped(value?: Omit<UserPreference, 'user'|'f
         'show_step_ingredients': value['showStepIngredients'],
         'tour_create_recipe': value['tourCreateRecipe'],
         'tour_import_recipe': value['tourImportRecipe'],
+        'tour_invite_user': value['tourInviteUser'],
     };
 }
 

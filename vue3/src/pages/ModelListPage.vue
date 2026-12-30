@@ -12,14 +12,14 @@
 
         <v-row dense>
             <v-col>
-                <v-card :prepend-icon="genericModel.model.icon" :title="$t(genericModel.model.localizationKey)">
+                <v-card :prepend-icon="genericModel.model.icon" :title="$t(genericModel.model.localizationKey)" :data-tour="'model-list-' + genericModel.model.name">
                     <template #subtitle v-if="genericModel.model.localizationKeyDescription">
                         <div class="text-wrap">
                             {{ $t(genericModel.model.localizationKeyDescription) }}
                         </div>
                     </template>
                     <template #append>
-                        <v-btn class="float-right" icon="$create" color="create" v-if="!genericModel.model.disableCreate">
+                        <v-btn class="float-right" icon="$create" color="create" v-if="!genericModel.model.disableCreate" data-tour="model-list-create">
                             <i class="fa-solid fa-plus"></i>
                             <model-edit-dialog :close-after-create="false" :model="model"
                                                @create="loadItems({page: page})"

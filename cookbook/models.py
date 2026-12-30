@@ -552,6 +552,7 @@ class UserPreference(models.Model, PermissionModelMixin):
 
     tour_create_recipe = models.BooleanField(default=False)
     tour_import_recipe = models.BooleanField(default=False)
+    tour_invite_user = models.BooleanField(default=False)
 
     created_at = models.DateTimeField(auto_now_add=True)
 

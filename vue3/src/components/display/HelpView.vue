@@ -32,7 +32,7 @@
 
         <v-main scrollable>
             <v-container>
-                <v-select v-model="window" :items="mobileMenuItems" class="d-block d-lg-none">  </v-select>
+                <v-select v-model="window" :items="mobileMenuItems" class="d-block d-lg-none"></v-select>
 
                 <v-window v-model="window">
                     <v-window-item value="start">
@@ -61,6 +61,12 @@
                             <v-btn class="mt-2 ms-2" color="success" href="https://github.com/sponsors/vabene1111" target="_blank" prepend-icon="fa-solid fa-dollar-sign">Sponsor
                             </v-btn>
                         </v-alert>
+
+                        <v-row class="mt-2">
+                            <v-col>
+                                <product-tour-card></product-tour-card>
+                            </v-col>
+                        </v-row>
 
                     </v-window-item>
                     <v-window-item value="space">
@@ -387,61 +393,61 @@
 
                         <v-table density="compact" class="mt-4">
                             <thead>
-                                <tr>
-                                    <th>{{ $t('Language') }}</th>
-                                    <th>Frontend</th>
-                                    <th>Backend</th>
-                                    <th></th>
-                                </tr>
+                            <tr>
+                                <th>{{ $t('Language') }}</th>
+                                <th>Frontend</th>
+                                <th>Backend</th>
+                                <th></th>
+                            </tr>
                             </thead>
                             <tbody>
-                                <tr v-for="lang in sortedCoverage" :key="lang.filename">
-                                    <td>
+                            <tr v-for="lang in sortedCoverage" :key="lang.filename">
+                                <td>
                                         <span :class="{'text-disabled': lang.fe < minCoverage}">
                                             {{ lang.name }}
                                         </span>
-                                    </td>
-                                    <td style="min-width: 160px">
-                                        <div class="d-flex align-center ga-2">
-                                            <v-progress-linear
-                                                :model-value="lang.fe"
-                                                :color="barColor(lang.fe)"
-                                                height="14"
-                                                rounded
-                                                style="max-width: 100px"
-                                            >
-                                                <template #default>
-                                                    <span class="text-caption" style="font-size: 10px !important">{{ lang.fe }}%</span>
-                                                </template>
-                                            </v-progress-linear>
-                                        </div>
-                                    </td>
-                                    <td style="min-width: 160px">
-                                        <div class="d-flex align-center ga-2">
-                                            <v-progress-linear
-                                                :model-value="lang.be"
-                                                :color="barColor(lang.be)"
-                                                height="14"
-                                                rounded
-                                                style="max-width: 100px"
-                                            >
-                                                <template #default>
-                                                    <span class="text-caption" style="font-size: 10px !important">{{ lang.be }}%</span>
-                                                </template>
-                                            </v-progress-linear>
-                                        </div>
-                                    </td>
-                                    <td>
-                                        <v-btn
-                                            size="x-small"
-                                            variant="text"
-                                            icon="fa-solid fa-pen"
-                                            :href="weblateUrl(lang.filename)"
-                                            target="_blank"
-                                            :aria-label="'Translate ' + lang.name"
-                                        ></v-btn>
-                                    </td>
-                                </tr>
+                                </td>
+                                <td style="min-width: 160px">
+                                    <div class="d-flex align-center ga-2">
+                                        <v-progress-linear
+                                            :model-value="lang.fe"
+                                            :color="barColor(lang.fe)"
+                                            height="14"
+                                            rounded
+                                            style="max-width: 100px"
+                                        >
+                                            <template #default>
+                                                <span class="text-caption" style="font-size: 10px !important">{{ lang.fe }}%</span>
+                                            </template>
+                                        </v-progress-linear>
+                                    </div>
+                                </td>
+                                <td style="min-width: 160px">
+                                    <div class="d-flex align-center ga-2">
+                                        <v-progress-linear
+                                            :model-value="lang.be"
+                                            :color="barColor(lang.be)"
+                                            height="14"
+                                            rounded
+                                            style="max-width: 100px"
+                                        >
+                                            <template #default>
+                                                <span class="text-caption" style="font-size: 10px !important">{{ lang.be }}%</span>
+                                            </template>
+                                        </v-progress-linear>
+                                    </div>
+                                </td>
+                                <td>
+                                    <v-btn
+                                        size="x-small"
+                                        variant="text"
+                                        icon="fa-solid fa-pen"
+                                        :href="weblateUrl(lang.filename)"
+                                        target="_blank"
+                                        :aria-label="'Translate ' + lang.name"
+                                    ></v-btn>
+                                </td>
+                            </tr>
                             </tbody>
                         </v-table>
                     </v-window-item>
@@ -460,6 +466,7 @@ import {useUserPreferenceStore} from "@/stores/UserPreferenceStore.ts";
 import {useI18n} from "vue-i18n";
 import {useRoute} from "vue-router";
 import {localeCoverage, LOCALE_MIN_COVERAGE as minCoverage} from "@/i18n.ts";
+import ProductTourCard from "@/components/display/ProductTourCard.vue";
 
 const props = withDefaults(defineProps<{
     defaultSection?: string

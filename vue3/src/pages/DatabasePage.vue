@@ -58,17 +58,19 @@
             <!--            <database-model-col model="InventoryLog"></database-model-col>-->
         </v-row>
 
-        <v-row>
-            <v-col>
-                <h2>{{ $t('Space') }}</h2>
-            </v-col>
-        </v-row>
-        <v-row dense>
-            <database-model-col model="Space"></database-model-col>
-            <database-model-col model="UserSpace"></database-model-col>
-            <database-model-col model="Household"></database-model-col>
-            <database-model-col model="InviteLink"></database-model-col>
-        </v-row>
+        <div data-tour="database-space">
+            <v-row>
+                <v-col>
+                    <h2>{{ $t('Space') }}</h2>
+                </v-col>
+            </v-row>
+            <v-row dense>
+                <database-model-col model="Space"></database-model-col>
+                <database-model-col model="UserSpace"></database-model-col>
+                <database-model-col model="Household"></database-model-col>
+                <database-model-col model="InviteLink"></database-model-col>
+            </v-row>
+        </div>
 
         <template v-if="useUserPreferenceStore().activeSpace.aiEnabled">
             <v-row>
