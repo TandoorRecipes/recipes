@@ -128,6 +128,27 @@ def test_update(arg, request, obj_1):
         assert response['name'] == 'new'
 
 
+@pytest.mark.parametrize("data", [
+    {'description': 'grams'},
+    {'base_unit': 'g'},
+    {'plural_name': ' grams '},
+])
+def test_partial_update_without_name(data, u1_s1, obj_1):
+    r = u1_s1.patch(
+        reverse(
+            DETAIL_URL,
+            args={obj_1.id}
+        ),
+        data,
+        content_type='application/json'
+    )
+    assert r.status_code == 200
+    response = json.loads(r.content)
+    assert response['name'] == obj_1.name
+    for key, value in data.items():
+        assert response[key] == value.strip()
+
+
 @pytest.mark.parametrize("arg", [
     ['a_u', 403],
     ['g1_s1', 403],
