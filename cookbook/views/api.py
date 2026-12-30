@@ -14,7 +14,6 @@ from urllib.parse import unquote, quote
 from zipfile import ZipFile
 
 import PIL.Image
-import litellm
 import redis
 import requests
 from PIL import UnidentifiedImageError
@@ -42,8 +41,6 @@ from django_scopes import scopes_disabled
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiParameter, extend_schema, extend_schema_view, OpenApiExample, inline_serializer
 from icalendar import Calendar, Event
-from litellm import completion, BadRequestError
-from litellm.exceptions import Timeout as LitellmTimeout, ServiceUnavailableError
 from oauth2_provider.models import AccessToken
 from recipe_scrapers import scrape_html
 from recipe_scrapers._exceptions import NoSchemaFoundInWildMode
@@ -68,7 +65,7 @@ from cookbook.connectors.connector_manager import ConnectorManager, ActionType
 from cookbook.forms import ImportForm, ImportExportBase
 from cookbook.helper import recipe_url_import as helper
 from cookbook.helper.HelperFunctions import str2bool, safe_request
-from cookbook.helper.ai_helper import can_perform_ai_request, AiCallbackHandler, build_ai_request, strip_json_fences
+from cookbook.helper.ai_helper import can_perform_ai_request, build_ai_request, strip_json_fences
 from cookbook.helper.batch_edit_helper import add_to_relation, remove_from_relation, remove_all_from_relation, set_relation
 from cookbook.helper.image_processing import handle_image
 from cookbook.helper.ingredient_parser import IngredientParser
@@ -1247,6 +1244,9 @@ class FoodViewSet(LoggingMixin, TreeMixin, DeleteRelationMixing):
 
             ai_provider = AiProvider.objects.filter(pk=request.query_params.get('provider')).filter(Q(space=request.space) | Q(space__isnull=True)).first()
 
+            import litellm  # imported on first use as it needs a lot of memory
+            from cookbook.helper.ai_callback import AiCallbackHandler
+
             litellm.callbacks = [AiCallbackHandler(request.space, request.user, ai_provider, AiLog.F_FOOD_PROPERTIES)]
 
             property_type_list = list(PropertyType.objects.filter(space=request.space).values('id', 'name', 'description', 'unit', 'category', 'fdc_id'))
@@ -1277,19 +1277,19 @@ class FoodViewSet(LoggingMixin, TreeMixin, DeleteRelationMixing):
 
             try:
                 ai_request = build_ai_request(ai_provider, messages, response_format={"type": "json_object"})
-                ai_response = completion(**ai_request)
+                ai_response = litellm.completion(**ai_request)
 
                 response_text = ai_response.choices[0].message.content
                 response_json = json.loads(strip_json_fences(response_text))
 
                 return Response(response_json, status=status.HTTP_200_OK)
-            except LitellmTimeout:
+            except litellm.exceptions.Timeout:
                 response = {
                     'error': True,
                     'msg': 'The AI request timed out. Please try again later.',
                 }
                 return Response(response, status=status.HTTP_408_REQUEST_TIMEOUT)
-            except BadRequestError as err:
+            except litellm.BadRequestError as err:
                 response = {
                     'error': True,
                     'msg': 'The AI could not process your request. \n\n' + err.message,
@@ -2076,6 +2076,9 @@ class RecipeViewSet(LoggingMixin, viewsets.ModelViewSet, DeleteRelationMixing):
 
             ai_provider = AiProvider.objects.filter(pk=request.query_params.get('provider')).filter(Q(space=request.space) | Q(space__isnull=True)).first()
 
+            import litellm  # imported on first use as it needs a lot of memory
+            from cookbook.helper.ai_callback import AiCallbackHandler
+
             litellm.callbacks = [AiCallbackHandler(request.space, request.user, ai_provider, AiLog.F_RECIPE_PROPERTIES)]
 
             property_type_list = list(PropertyType.objects.filter(space=request.space).values('id', 'name', 'description', 'unit', 'category', 'fdc_id'))
@@ -2106,7 +2109,7 @@ class RecipeViewSet(LoggingMixin, viewsets.ModelViewSet, DeleteRelationMixing):
 
             try:
                 ai_request = build_ai_request(ai_provider, messages, response_format={"type": "json_object"})
-                ai_response = completion(**ai_request)
+                ai_response = litellm.completion(**ai_request)
 
                 response_text = ai_response.choices[0].message.content
                 response_json = json.loads(strip_json_fences(response_text))
@@ -2119,13 +2122,13 @@ class RecipeViewSet(LoggingMixin, viewsets.ModelViewSet, DeleteRelationMixing):
                 response_json["properties"] = properties
 
                 return Response(response_json, status=status.HTTP_200_OK)
-            except LitellmTimeout:
+            except litellm.exceptions.Timeout:
                 response = {
                     'error': True,
                     'msg': 'The AI request timed out. Please try again later.',
                 }
                 return Response(response, status=status.HTTP_408_REQUEST_TIMEOUT)
-            except BadRequestError as err:
+            except litellm.BadRequestError as err:
                 response = {
                     'error': True,
                     'msg': 'The AI could not process your request. \n\n' + err.message,
@@ -2796,6 +2799,9 @@ class AiImportView(APIView):
 
             ai_provider = AiProvider.objects.filter(pk=serializer.validated_data['ai_provider_id']).filter(Q(space=request.space) | Q(space__isnull=True)).first()
 
+            import litellm  # imported on first use as it needs a lot of memory
+            from cookbook.helper.ai_callback import AiCallbackHandler
+
             litellm.callbacks = [AiCallbackHandler(request.space, request.user, ai_provider, AiLog.F_FILE_IMPORT)]
 
             messages = []
@@ -2895,20 +2901,20 @@ class AiImportView(APIView):
 
             try:
                 ai_request = build_ai_request(ai_provider, messages, response_format={"type": "json_object"})
-                ai_response = completion(**ai_request)
-            except ServiceUnavailableError:
+                ai_response = litellm.completion(**ai_request)
+            except litellm.exceptions.ServiceUnavailableError:
                 response = {
                     'error': True,
                     'msg': 'The AI service is currently unavailable. Please try again later.',
                 }
                 return Response(RecipeFromSourceResponseSerializer(context={'request': request}).to_representation(response), status=status.HTTP_503_SERVICE_UNAVAILABLE)
-            except LitellmTimeout:
+            except litellm.exceptions.Timeout:
                 response = {
                     'error': True,
                     'msg': 'The AI request timed out. Please try again later.',
                 }
                 return Response(RecipeFromSourceResponseSerializer(context={'request': request}).to_representation(response), status=status.HTTP_408_REQUEST_TIMEOUT)
-            except BadRequestError as err:
+            except litellm.BadRequestError as err:
                 response = {
                     'error': True,
                     'msg': 'The AI could not process your request. \n\n' + err.message,
@@ -2991,6 +2997,9 @@ class AiStepSortView(APIView):
 
             ai_provider = AiProvider.objects.filter(pk=request.query_params.get('provider')).filter(Q(space=request.space) | Q(space__isnull=True)).first()
 
+            import litellm  # imported on first use as it needs a lot of memory
+            from cookbook.helper.ai_callback import AiCallbackHandler
+
             litellm.callbacks = [AiCallbackHandler(request.space, request.user, ai_provider, AiLog.F_STEP_SORT)]
 
             messages = [
@@ -3013,19 +3022,19 @@ class AiStepSortView(APIView):
 
             try:
                 ai_request = build_ai_request(ai_provider, messages, response_format={"type": "json_object"})
-                ai_response = completion(**ai_request)
+                ai_response = litellm.completion(**ai_request)
 
                 response_text = ai_response.choices[0].message.content
                 # TODO validate by loading/dumping using serializer ?
 
                 return Response(json.loads(strip_json_fences(response_text)), status=status.HTTP_200_OK)
-            except LitellmTimeout:
+            except litellm.exceptions.Timeout:
                 response = {
                     'error': True,
                     'msg': 'The AI request timed out. Please try again later.',
                 }
                 return Response(response, status=status.HTTP_408_REQUEST_TIMEOUT)
-            except BadRequestError as err:
+            except litellm.BadRequestError as err:
                 response = {
                     'error': True,
                     'msg': 'The AI could not process your request. \n\n' + err.message,
