@@ -47,8 +47,8 @@
                         <v-card-actions>
                             <v-btn :href="model.fileDownload" target="_blank" color="success" prepend-icon="fa-solid fa-file-arrow-down">{{ $t('Download') }}</v-btn>
                             <!-- TODO implement -->
-                            <v-btn color="warning" prepend-icon="fa-solid fa-link-slash" @click="model = null">{{ $t('Remove') }}</v-btn>
-                            <v-btn color="delete" prepend-icon="$delete" @click="model = null">{{ $t('Delete') }}</v-btn>
+                            <v-btn color="warning" prepend-icon="fa-solid fa-link-slash" @click="removeFile()">{{ $t('Remove') }}</v-btn>
+                            <v-btn color="delete" prepend-icon="$delete" @click="removeFile()">{{ $t('Delete') }}</v-btn>
                             <v-btn @click="dialog = false">{{ $t('Close') }}</v-btn>
                         </v-card-actions>
                     </v-card>
@@ -65,7 +65,7 @@
                         </v-card-text>
 
                         <v-card-actions>
-                            <v-btn color="save" prepend-icon="$save" @click="uploadFile()">{{ $t('Save') }}</v-btn>
+                            <v-btn color="save" prepend-icon="$save" :disabled="!newUserFile.file" @click="uploadFile()">{{ $t('Save') }}</v-btn>
                             <v-btn @click="dialog = false">{{ $t('Close') }}</v-btn>
                         </v-card-actions>
                     </v-card>
@@ -150,21 +150,34 @@ function loadFiles() {
     })
 }
 
+function removeFile() {
+    model.value = null
+    dialog.value = false
+}
+
 function uploadFile() {
+    if (!newUserFile.value.file) {
+        return
+    }
 
     let formData = new FormData()
     formData.append('file', newUserFile.value.file)
-    formData.append('name', newUserFile.value.name)
+    if (newUserFile.value.name) {
+        formData.append('name', newUserFile.value.name)
+    }
 
     //TODO proper URL finding (sub path setups)
     fetch('/api/user-file/', {
         method: 'POST',
         headers: {'X-CSRFToken': getCookie('csrftoken')},
         body: formData
-    }).then(r => { // TODO maybe better use existing URL clients response functions for parsing
-        r.json().then(r => {
-            model.value = UserFileFromJSON(r)
-        })
+    }).then(async r => { // TODO maybe better use existing URL clients response functions for parsing
+        if (!r.ok) {
+            throw new Error(`Upload failed with status ${r.status}`)
+        }
+        const data = await r.json()
+        model.value = UserFileFromJSON(data)
+        newUserFile.value = {} as UserFile
         useMessageStore().addPreparedMessage(PreparedMessage.CREATE_SUCCESS)
     }).catch(err => {
         useMessageStore().addError(ErrorMessageType.CREATE_ERROR, err)
