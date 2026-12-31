@@ -48,7 +48,7 @@
                                 <v-chip size="small" label color="warning" class="me-2" prepend-icon="fa-solid fa-barcode">{{ item.code }}</v-chip>
                             </template>
                             <template #item.food="{item}">
-                                {{ ingredientToString({food: item.food, unit: item.unit, amount: item.amount} as Ingredient) }}
+                                {{ ingredientToString({food: item.food, unit: item.unit, amount: item.amount} as Ingredient, $n) }}
                             </template>
                             <template #item.expires="{item}">
                                 <template v-if="item.expires ">

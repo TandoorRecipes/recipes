@@ -12,7 +12,7 @@ export function isSingularAmount(amount: number): boolean {
  * returns a string representing an ingredient
  * @param ingredient
  */
-export function ingredientToString(ingredient: Ingredient) {
+export function ingredientToString(ingredient: Ingredient, formatNumber: (value: number) => string) {
     let content = []
 
     if (ingredient == undefined) {
@@ -20,7 +20,7 @@ export function ingredientToString(ingredient: Ingredient) {
     }
 
     if (ingredient.amount != 0) {
-        content.push(ingredient.amount)
+        content.push(formatNumber(ingredient.amount))
     }
     if (ingredient.unit) {
         content.push(ingredientToUnitString(ingredient, 1))
