@@ -62,7 +62,7 @@
                         <v-card variant="outlined">
                             <v-card-text>
                                 <p>
-                                    {{ ingredientToString({food: bookingConfirmEntry.food, unit: bookingConfirmEntry.unit, amount: bookingConfirmEntry.amount} as Ingredient) }}
+                                    {{ ingredientToString({food: bookingConfirmEntry.food, unit: bookingConfirmEntry.unit, amount: bookingConfirmEntry.amount} as Ingredient, $n) }}
                                 </p>
 
                                 <p class="text-disabled mt-4">{{ $t('Code') }}</p>

@@ -5,7 +5,7 @@
         :fullscreen="mobile">
         <v-card>
             <v-closable-card-title :title="$t('Move')" v-model="dialog"
-                                   :sub-title="ingredientToString(step.ingredients[editingIngredientIndex])"></v-closable-card-title>
+                                   :sub-title="ingredientToString(step.ingredients[editingIngredientIndex], $n)"></v-closable-card-title>
             <v-card-text>
                 <template v-if="step.ingredients.length > 1">
                     {{$t('Order')}}
