@@ -13,7 +13,7 @@ jobs:
                 node-version: ["22"]
         steps:
             - uses: actions/checkout@v7
-            - uses: awalsh128/cache-apt-pkgs-action@v2.0.0
+            - uses: awalsh128/cache-apt-pkgs-action@v2.1.0
               with:
                   packages: libsasl2-dev libldap2-dev libxml2-dev libxslt1-dev libxmlsec1-dev pkg-config libssl-dev libpq-dev zlib1g-dev libjpeg-dev libwebp-dev libffi-dev gcc g++ cargo curl python3-dev
                   version: 1.0
