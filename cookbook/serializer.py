@@ -1308,7 +1308,7 @@ class StepSerializer(WritableNestedModelSerializer, ExtendedRecipeMixin):
     def get_step_recipe_data(self, obj):
         # check if root type is recipe to prevent infinite recursion
         # can be improved later to allow multi level embedding
-        if obj.step_recipe and isinstance(self.parent.root, RecipeSerializer) and has_recipe_permission(self.context['request'], obj.step_recipe):
+        if obj.step_recipe and isinstance(self.root, RecipeSerializer) and has_recipe_permission(self.context['request'], obj.step_recipe):
             return StepRecipeSerializer(obj.step_recipe, context={'request': self.context['request']}).data
 
     class Meta:
