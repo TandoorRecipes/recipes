@@ -12,7 +12,7 @@
     "@types/luxon": "^3.7.6",
     "@types/sortablejs": "^1.15.9",
     "@vueform/multiselect": "^2.6.11",
-    "@vueuse/core": "^15.0.0",
+    "@vueuse/core": "^15.1.0",
     "@vueuse/router": "^15.1.0",
     "driver.js": "^1.14.0",
     "luxon": "^3.7.2",
