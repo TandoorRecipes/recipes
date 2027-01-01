@@ -105,6 +105,31 @@ def test_update_privater_recipe(arg, request, recipe_1_s1):
         if r.status_code == 200:
             assert response['instruction'] == 'new'
 
+
+def test_step_with_linked_recipe(u1_s1, recipe_1_s1, recipe_2_s1):
+    with scopes_disabled():
+        s = recipe_1_s1.steps.first()
+        s.step_recipe = recipe_2_s1
+        s.save()
+
+    url = reverse(DETAIL_URL, args={s.id})
+    r = u1_s1.get(url)
+    assert r.status_code == 200
+    assert json.loads(r.content)['step_recipe'] == recipe_2_s1.id
+
+    r = u1_s1.patch(url, {'instruction': 'new'}, content_type='application/json')
+    assert r.status_code == 200
+    response = json.loads(r.content)
+    assert response['instruction'] == 'new'
+    assert response['step_recipe'] == recipe_2_s1.id
+
+    # the linked recipe is still embedded when the step is part of a recipe
+    r = u1_s1.get(reverse('api:recipe-detail', args={recipe_1_s1.id}))
+    assert r.status_code == 200
+    step = next(x for x in json.loads(r.content)['steps'] if x['id'] == s.id)
+    assert step['step_recipe_data']['id'] == recipe_2_s1.id
+
+
 @pytest.mark.parametrize("arg", [
     ['a_u', 403],
     ['g1_s1', 403],
